@@ -11,6 +11,7 @@
 #include "WebView2.h"
 #include "host.h"
 #include "text.h"
+#include <fstream>
 
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
@@ -85,7 +86,7 @@ static void fit () { if (!controller) return; RECT r; GetClientRect (window, &r)
 static void fail (const wchar_t* what, HRESULT hr)
 {
 	wchar_t t[600]; swprintf_s (t, L"%s\n\nNoodle shows its screens with Microsoft's WebView2, which comes with Windows 11 and most of Windows 10. Install it from\nhttps://go.microsoft.com/fwlink/p/?LinkId=2124703\nand open Noodle again. (%08lx)", what, (unsigned long)hr);
-	if (shots.empty ()) MessageBoxW (window, t, L"Noodle", MB_ICONWARNING); else fputws (t, stderr);
+	if (shots.empty ()) MessageBoxW (window, t, L"Noodle", MB_ICONWARNING); else std::ofstream (shots / L"why.txt") << utf8 (t);
 	PostQuitMessage (2);
 }
 
