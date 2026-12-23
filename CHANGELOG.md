@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.1
+
+- You can install, update and remove Noodle from Nabbit: **Toolbox → Apps**.
+
 ## 0.2.0
 
 - **TONE3000 is built in.** Sign in from the rig, see your favorites, downloads, and what's trending and new, browse their whole catalog without leaving Noodle, and play through any capture with one click.
