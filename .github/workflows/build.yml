@@ -19,7 +19,7 @@ jobs:
           sudo apt-get install -y libeigen3-dev >/dev/null
           git init -q nam && cd nam && git fetch -q --depth 1 https://github.com/sdatkinson/NeuralAmpModelerCore.git $(grep -oP 'NeuralAmpModelerCore.git GIT_TAG \K\w+' ../CMakeLists.txt) && git checkout -q FETCH_HEAD && cd ..
           mkdir o && cd o
-          find ../nam/NAM ../src/engine ../tests/engine_test.cpp -name '*.cpp' | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O1 -g -mavx2 -mfma -fsanitize=address,undefined -fno-omit-frame-pointer -DNAM_ENABLE_A2_FAST -I../src/engine -isystem ../nam -isystem ../nam/NAM -isystem /usr/include/eigen3 -isystem ../nam/Dependencies/nlohmann -c {} -o $(echo {} | tr / _).o'
+          find ../nam/NAM ../src/engine ../tests/engine_test.cpp -name '*.cpp' | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O1 -g -mavx2 -mfma -fsanitize=address,undefined -fno-omit-frame-pointer -DNAM_ENABLE_A2_FAST -I../src/engine -isystem ../nam -isystem ../nam/NAM -isystem /usr/include/eigen3 -isystem ../nam/Dependencies/nlohmann -c {} -o x$(echo {} | tr ./ __).o'
           g++ -fsanitize=address,undefined *.o -o engine_test
           UBSAN_OPTIONS=halt_on_error=1 ./engine_test ../nam/example_models
   build:
