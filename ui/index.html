@@ -8,7 +8,7 @@
 <body>
 <header>
 	<div class="brand"><img src="icon.png" alt=""><div><b>NOODLE</b><span>NABBIT · PLUG IN AND PLAY</span></div></div>
-	<nav><button data-go="rig">Rig</button><button data-go="tuner">Tuner</button></nav>
+	<nav><button data-go="rig">Rig</button><button data-go="tones" id="goTones" hidden>Tones</button><button data-go="tuner">Tuner</button></nav>
 	<span class="gap"></span>
 	<button id="sound" class="box" data-go="sound"><span id="soundName">Choose your sound</span><span id="delay"></span></button>
 </header>
@@ -28,9 +28,20 @@
 	<div class="split">
 		<section id="knobs"></section>
 		<section id="tones">
-			<div class="row tabs"><div id="from" role="group" aria-label="Where from"><button data-from="pc">On this PC</button><button data-from="t3k" aria-label="TONE3000"><img src="tone3000.svg" alt=""></button></div><div id="kinds" class="row"></div><div id="who" class="row" hidden></div></div>
+			<div class="row tabs"><div id="from" role="group" aria-label="Where from"><button data-from="pc">On this PC</button><button data-from="t3k" aria-label="TONE3000"><img src="tone3000.svg" alt=""></button></div><div id="kinds" class="row"></div></div>
 			<div id="list"></div>
-			<div id="t3k" hidden></div>
+			<div id="t3k" hidden>
+				<div class="bar" id="tBar">
+					<img class="logo" src="tone3000.svg" alt="TONE3000">
+					<div id="tTabs" class="seg" role="group" aria-label="Show"></div>
+					<select id="tKind" aria-label="Kind of gear"></select>
+					<input id="tFind" type="search" autocomplete="off" spellcheck="false">
+					<span class="gap"></span>
+					<div id="who" class="row"></div>
+				</div>
+				<div id="tBody"><div id="tList"></div><div id="tOpen" hidden></div></div>
+				<div id="catalog" hidden><p>Opening TONE3000…</p></div>
+			</div>
 			<div class="row" id="pcFoot"><button class="link" id="more">Find captures on TONE3000</button><button class="box strong" id="open">Open a .nam or .wav file</button></div>
 		</section>
 	</div>
@@ -47,8 +58,6 @@
 		<div class="row"><label class="tick"><input type="checkbox" id="quiet"> Mute while tuning</label><label class="tick"><input type="checkbox" id="lefty"> Left-handed</label></div>
 	</div>
 </main>
-
-<main id="browse" hidden><p>Opening TONE3000…</p></main>
 
 <footer>
 	<label>Input <span class="meter"><i id="mIn"></i></span></label>

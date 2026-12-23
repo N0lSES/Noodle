@@ -130,12 +130,12 @@ int main (int argc, char** argv)
 		{
 			Host h (dir, w); h.handle (R"({"t":"ready"})"); CHECK (state (h)["t3k"]["available"] == true && state (h)["t3k"]["connected"] == false);
 			tell (h, {{"do", "list"}, {"which", "favorited"}, {"n", 1}}); CHECK (wait (h, 1)["status"] == 401); CHECK (asks.empty ()); // (nothing's asked without a sign-in)
-			tell (h, {{"do", "browse"}, {"format", "nam"}}); CHECK (param ("client_id") == "t3k_pub_test" && param ("prompt") == "select_tone" && param ("code_challenge").size () == 43 && param ("redirect_uri") == "http%3A%2F%2F127.0.0.1%2Fcallback" && param ("format") == "nam");
+			tell (h, {{"do", "browse"}, {"format", "nam"}, {"gear", "amp-cab"}}); CHECK (param ("client_id") == "t3k_pub_test" && param ("prompt") == "select_tone" && param ("code_challenge").size () == 43 && param ("redirect_uri") == "http%3A%2F%2F127.0.0.1%2Fcallback" && param ("format") == "nam" && param ("gears") == "amp-cab");
 			h.browsed (std::string (Tone3000::kBack) + "?code=c&state=wrong&tone_id=42"); CHECK (wait (h, -1)["ok"] == false); CHECK (asks.empty ()); // someone else's
 			tell (h, {{"do", "browse"}}); const std::string st = param ("state"); h.browsed (std::string (Tone3000::kBack) + "?canceled=true"); { const auto r = wait (h, -1); CHECK (r["ok"] == true && r["body"]["tone"].is_null ()); }
 			h.browsed (std::string (Tone3000::kBack) + "?code=c&tone_id=42&state=" + st); CHECK (wait (h, -1)["ok"] == false); // an old answer isn't taken twice
 			tell (h, {{"do", "browse"}}); h.browsed (std::string (Tone3000::kBack) + "?code=c%2Bd&tone_id=42&state=" + param ("state")); { const auto r = wait (h, -1); CHECK (r["ok"] == true && r["body"]["tone"] == 42 && r["connected"] == true); } CHECK (asks.back ().form.find ("code=c%2Bd&code_verifier=") != std::string::npos);
-			tell (h, {{"do", "list"}, {"which", "favorited"}, {"n", 2}}); CHECK (wait (h, 2)["body"]["data"].size () == 1);
+			tell (h, {{"do", "list"}, {"which", "favorited"}, {"gear", "pedal"}, {"query", "a b"}, {"n", 2}}); CHECK (wait (h, 2)["body"]["data"].size () == 1); CHECK (asks.back ().url.find ("&query=a%20b&gear=pedal") != std::string::npos);
 			tell (h, {{"do", "tone"}, {"id", 42}, {"n", 3}}); { const auto r = wait (h, 3); CHECK (r["body"]["tone"]["title"] == "T" && r["body"]["models"].size () == 1); } // (the older kind, as there's no newer)
 			{ std::lock_guard l (mu); good = "moved on"; } tell (h, {{"do", "list"}, {"which", "favorited"}, {"n", 4}}); CHECK (wait (h, 4)["ok"] == true); // an expired sign-in renews itself
 			{ std::lock_guard l (mu); asks.clear (); } tell (h, {{"do", "use"}, {"n", 5}, {"tone", tone ("amp-cab", "a.nam", 1)}}); CHECK (wait (h, 5)["ok"] == true);

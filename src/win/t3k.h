@@ -35,11 +35,11 @@ public:
 
 	// The page to show; and what to do with the address it ends on (one starting with kBack).
 	static constexpr const char* kBack = "http://127.0.0.1/callback";
-	std::string browse (const std::string& format, const std::string& tone = "");
+	std::string browse (const std::string& format, const std::string& gears = "");
 	void back (const std::string& address, Done);      // body: {"tone": id or null}
 
 	void me (Done);
-	void list (const std::string& which, int page, const std::string& query, Done);
+	void list (const std::string& which, int page, const std::string& query, const std::string& gear, Done);
 	void tone (int64_t id, Done);                      // body: {"tone": …, "models": […]}
 	void favorite (int64_t id, bool on, Done);
 	void download (const std::string& url, const std::filesystem::path& to, Done);

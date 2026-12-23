@@ -147,11 +147,11 @@ void Host::tone3000 (const Json& m)
 {
 	const std::string what = m.value ("do", ""); const int n = m.value ("n", 0);
 	if (!t3k->available ()) return;
-	if (what == "browse") window.browse (t3k->browse (m.value ("format", "")));
+	if (what == "browse") window.browse (t3k->browse (m.value ("format", ""), m.value ("gear", "")));
 	else if (what == "place") window.place (m.value ("x", 0), m.value ("y", 0), m.value ("w", 0), m.value ("h", 0));
 	else if (what == "close") window.closeBrowse ();
 	else if (what == "me") t3k->me (answer (n));
-	else if (what == "list") t3k->list (m.value ("which", ""), m.value ("page", 1), m.value ("query", ""), answer (n));
+	else if (what == "list") t3k->list (m.value ("which", ""), m.value ("page", 1), m.value ("query", ""), m.value ("gear", ""), answer (n));
 	else if (what == "tone") t3k->tone (m.at ("id").get<int64_t> (), answer (n));
 	else if (what == "favorite") t3k->favorite (m.at ("id").get<int64_t> (), m.value ("on", true), answer (n));
 	else if (what == "out") { t3k->signOut (); window.forget (); answer (n) ({{"ok", true}, {"body", nullptr}}); }

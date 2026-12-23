@@ -184,12 +184,14 @@ Tone3000::Json Tone3000::get (const std::string& path)
 }
 
 // ---- signing in, and picking from the catalog ----
-std::string Tone3000::browse (const std::string& format, const std::string& tone)
+static bool isGear (const std::string& g) { return g == "amp" || g == "amp-cab" || g == "pedal" || g == "cab"; }
+std::string Tone3000::browse (const std::string& format, const std::string& gears)
 {
 	verifier = randomText (32); state = randomText (16);
 	std::string u = SITE + "/api/v1/oauth/authorize?response_type=code&code_challenge_method=S256&client_id=" + encodeUrl (key) + "&redirect_uri=" + encodeUrl (kBack) + "&code_challenge=" + challengeOf (verifier) + "&state=" + state
 		+ "&architecture=2&menubar=true&preview=true";
-	u += tone.empty () ? "&prompt=select_tone" : "&prompt=load_tone&tone_id=" + encodeUrl (tone);
+	u += "&prompt=select_tone";
+	if (isGear (gears)) u += "&gears=" + gears;
 	if (!format.empty ()) u += "&format=" + encodeUrl (format);
 	return u;
 }
@@ -211,12 +213,13 @@ void Tone3000::back (const std::string& address, Done done)
 }
 
 void Tone3000::me (Done d) { work ([this] { return get ("/api/v1/user"); }, std::move (d)); }
-void Tone3000::list (const std::string& which, int page, const std::string& query, Done d)
+void Tone3000::list (const std::string& which, int page, const std::string& query, const std::string& gear, Done d)
 {
 	const bool feed = which == "trending" || which == "latest";
 	if (!feed && which != "favorited" && which != "downloaded" && which != "created") return;
 	std::string path = "/api/v1/tones/" + which;
 	if (!feed) path += "?page_size=24&page=" + std::to_string (std::max (1, page)) + (query.empty () ? "" : "&query=" + encodeUrl (query));
+	if (isGear (gear) && which != "latest") path += std::string (feed ? "?" : "&") + "gear=" + gear;
 	work ([this, path] { return get (path); }, std::move (d));
 }
 void Tone3000::tone (int64_t id, Done d)

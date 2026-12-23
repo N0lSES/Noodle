@@ -25,7 +25,7 @@ The chain is Gate → Drive → Amp → Cab → Delay → Reverb. Click one for 
 
 <img src="assets/tone3000.svg" width="260" alt="TONE3000">
 
-Powered by [TONE3000](https://www.tone3000.com/), a free library of amps, pedals and cabinets captured by musicians all over the world. Open the **TONE3000** tab in the rig and sign in (or make an account): your favorites and downloads are there, with what's trending and new, and **Browse** opens the whole catalog inside Noodle. One click and you're playing through it; pedals go in front of the amp by themselves.
+Powered by [TONE3000](https://www.tone3000.com/), a free library of amps, pedals and cabinets captured by musicians all over the world. Open **Tones** and sign in (or make an account): what's trending in amps, pedals and cabs is there, with your favorites and downloads, and **Everything** is TONE3000's whole catalog, right in the same screen. Pick a tone on the left, try its captures on the right while you play, and put back what you had if you liked it better. Click Drive, Amp or Cab in the chain to see tones for that spot.
 
 You sign in on TONE3000's own page. Noodle keeps only the pass they give it, locked to your Windows account, and forgets it when you sign out. Each tone belongs to whoever made it, under the license shown with it.
 

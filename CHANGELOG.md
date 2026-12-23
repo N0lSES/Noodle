@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.0
+
+- **Tones:** TONE3000 has a screen of its own, in Noodle's look. See what's trending in amps, pedals and cabs, search your favorites and downloads, and try a tone's captures beside the list while you play.
+- **Put back** what you had before you started trying things.
+- Click Drive, Amp or Cab in the chain, in Tones, to see tones for that spot.
+- TONE3000's whole catalog opens inside that screen (**Everything**), already on the kind of gear you picked.
+
 ## 0.2.1
 
 - You can install, update and remove Noodle from Nabbit: **Toolbox → Apps**.

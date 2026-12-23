@@ -112,7 +112,7 @@ const what = (id) => ({ gate: 'Quiet hum', drive: driveName(), amp: ampName(), c
 const cap = (id) => { const f = S[id] && fileOf(S[id]); return f && f.t3k ? el('span', { className: 'cap' }, picture(f.t3k.image), mark()) : ''; };
 function drawChain() {
 	$('chain').replaceChildren(...STAGES.map(([id, name]) => {
-		const b = el('button', { onclick: () => { sel = id; drawChain(); drawKnobs(); $('chain').querySelector('[aria-pressed=true]').focus(); }, ondblclick: () => flip(id) }, el('span', { className: 'top2' }, el('i'), cap(id)), el('span', {}, el('b', { textContent: name }), el('span', { textContent: what(id) })));
+		const b = el('button', { onclick: () => { sel = id; if (screen === 'tones') { const k = { drive: 'pedal', amp: 'amp', cab: 'cab' }[id]; if (!k || !S.t3k.connected) { go('rig'); draw(); return; } T.kind = k; T.open = null; if (T.tab === 'all') showCatalog(); else drawTones(); } drawChain(); drawKnobs(); $('chain').querySelector('[aria-pressed=true]').focus(); }, ondblclick: () => flip(id) }, el('span', { className: 'top2' }, el('i'), cap(id)), el('span', {}, el('b', { textContent: name }), el('span', { textContent: what(id) })));
 		b.setAttribute('aria-pressed', sel === id); b.setAttribute('aria-label', `${name}, ${what(id)}, ${P[id + '.on'] ? 'on' : 'off'}`);
 		return el('div', { className: 'stage' + (P[id + '.on'] ? ' on' : '') + (id === 'amp' ? ' big' : '') }, b);
 	}));
@@ -131,12 +131,11 @@ function drawKnobs() {
 
 // ---- amps, cabs and pedals ----
 const KINDS = { All: null, Amps: 'amp', Cabs: 'cab', Pedals: 'drive' };
-let from = 'pc';
 function drawTones() {
-	const t3k = S.t3k && S.t3k.available; if (!t3k) from = 'pc';
+	const t3k = S.t3k && S.t3k.available, from = screen === 'tones' ? 't3k' : 'pc'; $('goTones').hidden = !t3k;
 	$('from').hidden = false; $('from').children[1].hidden = !t3k; $('more').hidden = !!t3k;
 	for (const b of $('from').children) b.setAttribute('aria-pressed', b.dataset.from === from);
-	$('list').hidden = $('pcFoot').hidden = $('kinds').hidden = from !== 'pc'; $('t3k').hidden = from !== 't3k'; $('who').hidden = from !== 't3k' || !S.t3k.connected;
+	$('list').hidden = $('pcFoot').hidden = $('kinds').hidden = from !== 'pc'; $('t3k').hidden = from !== 't3k';
 	if (from === 't3k') { drawT3k(); return; }
 	$('kinds').replaceChildren(...Object.keys(KINDS).map((k) => { const b = el('button', { className: 'box', textContent: k, onclick: () => { kind = k; drawTones(); } }); b.setAttribute('aria-pressed', kind === k); return b; }));
 	const note = (f) => (f.gone && !f.t3k ? 'Its file isn’t there' : f.t3k ? [f.t3k.model.name, f.by && 'by ' + f.by].filter(Boolean).join(', ') : f.kind === 'cab' ? 'Cabinet file' : ['Capture', f.what].filter(Boolean).join(': ') + (f.cabIn ? ', cab included' : ''));
@@ -153,7 +152,7 @@ function drawTones() {
 	}));
 	$('list').scrollTop = at;
 }
-$('from').onclick = (e) => { const b = e.target.closest('button'); if (b) { from = b.dataset.from; drawTones(); } };
+$('from').onclick = (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.from === 't3k' ? 'tones' : 'rig'); };
 
 // ---- TONE3000 (tone3000.com/api): the person's lists, their own catalog page for the rest, and a tone's captures ----
 const GEAR = { amp: 'Amp', 'amp-cab': 'Amp + cab', 'full-rig': 'Amp + cab', pedal: 'Pedal', outboard: 'Outboard', cab: 'Cabinet', space: 'Space', experimental: 'Experimental', ir: 'Cabinet' }, FORMAT = { nam: 'NAM', ir: 'IR', 'aida-x': 'AIDA-X', 'aa-snapshot': 'Snapshot', proteus: 'Proteus' };
@@ -164,79 +163,115 @@ const picture = (u) => { const no = () => el('span', { className: 'pic' }, mark(
 const nameOf = (u) => (u && (u.display_name || u.username)) || 'someone';
 const face = (u) => { const no = () => el('span', { className: 'face', textContent: nameOf(u)[0].toUpperCase() }); if (!web(u && u.avatar_url)) return no(); const i = el('img', { className: 'face', src: u.avatar_url, alt: '' }); i.onerror = () => i.replaceWith(no()); return i; };
 const by = (u) => el('span', { className: 'by' }, face(u), el('span', { textContent: nameOf(u) }));
-const T = { list: 'favorited', items: null, page: 1, pages: 1, q: '', error: '', me: null, open: null, busy: 0, want: 0 };
+const TABS = [['discover', 'Discover'], ['favorited', 'Favorites'], ['downloaded', 'Downloaded'], ['created', 'Yours'], ['all', 'Everything']];
+const TKINDS = [['', 'All gear'], ['amp', 'Amps'], ['amp-cab', 'Amps with cab'], ['pedal', 'Pedals'], ['cab', 'Cabs']];
+const T = { tab: 'discover', kind: '', q: '', me: null, asking: false, open: null, busy: 0, before: null, showing: false };
 const waiting = new Map(); let asked = 0;
-const askT3k = (what, more, then) => { waiting.set(++asked, then); tell('t3k', { do: what, n: asked, ...more }); return asked; };
+const askT3k = (what, more, then) => { waiting.set(++asked, then); tell('t3k', { do: what, n: asked, ...more }); };
 function heardT3k(m) {
 	const was = S.t3k.connected; S.t3k.connected = m.connected;
-	if (was && !m.connected) { Object.assign(T, { items: null, me: null, open: null, error: '' }); if (m.status === 401) say('Your TONE3000 sign-in has ended. Sign in again to carry on.', true); }
+	if (was !== m.connected) { lists.clear(); T.me = null; T.open = null; }
+	if (was && !m.connected && m.status === 401) say('Your TONE3000 sign-in has ended. Sign in again to carry on.', true);
 	if (m.n === -1) { // back from their pages
-		if (screen === 'browse') go('rig');
-		from = 't3k';
-		if (!m.ok) say(m.error, true); else if (m.body && m.body.tone) openTone(m.body.tone);
+		T.showing = false; if (T.tab === 'all') T.tab = 'discover';
+		if (!m.ok) say(m.error, true); else if (m.body && m.body.tone) { go('tones'); openTone(m.body.tone); }
 		drawTones(); return;
 	}
 	const then = waiting.get(m.n); waiting.delete(m.n); if (then) then(m);
 	drawTones();
 }
-function getList(page = 1) {
-	if (page === 1) Object.assign(T, { items: null, page: 1, pages: 1 });
-	T.error = '';
-	const n = askT3k('list', { which: T.list, page, query: T.q }, (m) => {
-		if (T.want !== n) return; // (another list was picked meanwhile)
-		if (!m.ok) { if (T.items) say(m.error, true); else { T.error = m.error; T.items = []; } return; }
-		T.items = [...(page > 1 ? T.items : []), ...(m.body.data || [])]; T.page = page; T.pages = m.body.total_pages || 1;
-	});
-	T.want = n;
+// Each list is asked for once, and again after ten minutes. (Trending and latest are short by nature: ten tones.)
+const lists = new Map();
+function list(which, gear = '', q = '') {
+	const key = [which, gear, q].join('|'), had = lists.get(key); if (had && (had.busy || Date.now() - had.at < 600000)) return had;
+	const l = { items: null, page: 0, pages: 1, error: '', busy: false, at: Date.now() }; lists.set(key, l);
+	l.more = () => { if (l.busy) return; l.busy = true; l.error = ''; askT3k('list', { which, gear, query: q, page: l.page + 1 }, (m) => {
+		l.busy = false; if (!m.ok) { l.error = m.error; return; }
+		l.items = [...(l.items || []), ...(m.body.data || []).filter((t) => t.format === 'nam' || t.format === 'ir')]; l.page++; l.pages = m.body.total_pages || 1;
+	}); };
+	l.more(); return l;
 }
 function openTone(id) {
-	T.open = { id }; drawTones();
+	T.open = { id }; T.before = null; drawTones();
 	askT3k('tone', { id }, (m) => { if (!T.open || T.open.id !== id) return; T.open = m.ok ? { id, ...m.body } : { id, error: m.error }; });
 }
 const extOk = (m) => /\.(nam|wav)$/.test(String(m.model_url || '').split('?')[0]);
 function useModel(tone, m) {
 	if (T.busy) return;
+	const had = { amp: [S.amp, ampName()], cab: [S.cab, cabName()], drive: [S.drive, driveName()] }, cabOn = P['cab.on'], driveOn = P['drive.on'];
 	T.busy = m.id; drawTones();
-	askT3k('use', { tone: { id: tone.id, title: tone.title, gear: tone.gear, format: tone.format, image: web((tone.images || [])[0]), creator: nameOf(tone.user), license: tone.license || '', url: web(tone.url), model: { id: m.id, name: m.name || '', url: m.model_url } } }, (r) => { T.busy = 0; if (!r.ok) { say(r.error, true); return; } const f = S.files.find((x) => x.t3k && x.t3k.model.id === m.id && S[x.kind] === x.path); if (f) { sel = f.kind; drawChain(); drawKnobs(); } });
+	askT3k('use', { tone: { id: tone.id, title: tone.title, gear: tone.gear, format: tone.format, image: web((tone.images || [])[0]), creator: nameOf(tone.user), license: tone.license || '', url: web(tone.url), model: { id: m.id, name: m.name || '', url: m.model_url } } }, (r) => {
+		T.busy = 0; if (!r.ok) { say(r.error, true); return; }
+		const f = S.files.find((x) => x.t3k && x.t3k.model.id === m.id && S[x.kind] === x.path); if (!f) return;
+		sel = f.kind; if (!T.before) T.before = { which: f.kind, path: had[f.kind][0], name: had[f.kind][1], cabOn, driveOn };
+		drawChain(); drawKnobs();
+	});
 }
-const browse = (format) => { go('browse'); tell('t3k', { do: 'browse', format }); };
-const browseButton = (text, format, strong) => el('button', { className: 'box go' + (strong ? ' strong' : ''), onclick: () => browse(format) }, mark(), text);
+function putBack() { const b = T.before; T.before = null; tell('load', { which: b.which, path: b.path }); param('cab.on', b.cabOn); param('drive.on', b.driveOn); draw(); }
+function card(t) {
+	const c = el('button', { className: 'card', onclick: () => openTone(t.id) }, picture((t.images || [])[0]), el('div', {}, el('b', { textContent: t.title, title: t.title }), el('span', { className: 't', textContent: `${GEAR[t.gear] || t.gear}, ${FORMAT[t.format] || t.format}` }), by(t.user)));
+	if (T.open && T.open.id === t.id) c.setAttribute('aria-current', 'true');
+	return c;
+}
+const retry = (l) => el('p', { className: 'none' }, l.error + ' ', el('button', { className: 'link', textContent: 'Try again', onclick: () => { l.more(); drawTones(); } }));
+// Their whole catalog is TONE3000's own page, in the space below the tabs: searching it all is theirs to do.
+function showCatalog() { T.open = null; T.tab = 'all'; T.showing = true; tell('t3k', { do: 'browse', format: T.kind === 'cab' ? 'ir' : 'nam', gear: T.kind === 'cab' ? '' : T.kind }); drawTones(); placeCatalog(); }
+function hideCatalog(to = 'discover') { if (T.showing) { T.showing = false; tell('t3k', { do: 'close' }); } if (T.tab === 'all') T.tab = to; }
+const placeCatalog = () => { if (!T.showing) return; const open = document.querySelector('dialog[open]'), r = $('catalog').getBoundingClientRect(); tell('t3k', { do: 'place', x: Math.round(r.x), y: Math.round(r.y), w: open ? 0 : Math.round(r.width), h: open ? 0 : Math.round(r.height) }); };
+new ResizeObserver(placeCatalog).observe($('catalog'));
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', placeCatalog);
+$('tTabs').replaceChildren(...TABS.map(([v, t]) => { const b = el('button', { textContent: t, onclick: () => { if (v === T.tab) return; if (v === 'all') showCatalog(); else { hideCatalog(); T.tab = v; T.q = $('tFind').value = ''; T.open = null; drawTones(); } } }); b.dataset.tab = v; return b; }));
+$('tKind').replaceChildren(...TKINDS.map(([v, t]) => new Option(t, v)));
+$('tKind').onchange = () => { T.kind = $('tKind').value; if (T.tab === 'all') showCatalog(); else drawTones(); };
+let typing; $('tFind').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { T.q = $('tFind').value.trim(); drawTones(); }, 350); };
 function drawT3k() {
-	const box = $('t3k');
-	if (!S.t3k.connected) {
-		box.replaceChildren(el('div', { className: 'splash' }, el('img', { src: 'tone3000.svg', alt: 'TONE3000' }), el('span', { textContent: 'Noodle works with TONE3000, a huge free library of amps, pedals and cabinets captured by musicians all over the world. Sign in or make an account, and play through any of them.' }), el('button', { className: 'box strong', textContent: 'Continue', onclick: () => browse('nam') }), el('span', { className: 'fine', textContent: 'You sign in on TONE3000’s own page, with a code they email you. Noodle never sees your email.' })));
+	const on = S.t3k.connected, all = T.tab === 'all', mine = !all && T.tab !== 'discover';
+	if (!on) { T.open = T.me = T.before = null; lists.clear(); }
+	$('tBar').hidden = !on && !all;
+	$('tTabs').hidden = $('tKind').hidden = $('who').hidden = !on; $('tFind').hidden = !on || !mine;
+	$('tFind').placeholder = { favorited: 'Search your favorites', downloaded: 'Search your downloads', created: 'Search your captures' }[T.tab] || '';
+	for (const b of $('tTabs').children) b.setAttribute('aria-pressed', b.dataset.tab === T.tab);
+	$('tKind').value = T.kind; $('catalog').hidden = !all; $('tBody').hidden = all; $('t3k').classList.toggle('opened', !!T.open);
+	const box = $('tList'); $('tOpen').hidden = !T.open || !on;
+	if (all) return;
+	if (!on) {
+		box.replaceChildren(el('div', { className: 'splash' }, el('img', { src: 'tone3000.svg', alt: 'TONE3000' }), el('span', { textContent: 'Noodle works with TONE3000, a huge free library of amps, pedals and cabinets captured by musicians all over the world. Sign in or make an account, and play through any of them.' }), el('button', { className: 'box strong', textContent: 'Continue', onclick: showCatalog }), el('span', { className: 'fine', textContent: 'You sign in on TONE3000’s own page, with a code they email you. Noodle never sees your email.' })));
 		return;
 	}
 	if (!T.me && !T.asking) { T.asking = true; askT3k('me', {}, (m) => { T.asking = false; T.me = m.ok ? m.body : { username: 'Signed in' }; }); }
 	$('who').replaceChildren(...(T.me ? [face(T.me), el('b', { textContent: nameOf(T.me) })] : []), el('button', { className: 'link', textContent: 'Sign out', onclick: () => askT3k('out', {}, () => {}) }));
-	if (T.open) { drawOpen(box); return; }
-	if (!T.items && !T.want) getList();
-	const lists = el('select', { onchange: () => { T.list = lists.value; T.q = ''; getList(); drawTones(); } }, ...LISTS.map(([v, t]) => new Option(t, v))); lists.value = T.list; lists.setAttribute('aria-label', 'List');
-	const at = box.querySelector('.cards') ? box.querySelector('.cards').scrollTop : 0;
-	const cards = (T.items || []).map((t) => el('button', { className: 'card', onclick: () => openTone(t.id) }, picture((t.images || [])[0]), el('div', {}, el('b', { textContent: t.title, title: t.title }), el('span', { className: 't', textContent: `${GEAR[t.gear] || t.gear}, ${FORMAT[t.format] || t.format}` }), by(t.user))));
-	if (cards.length && T.page < T.pages) cards.push(el('button', { className: 'card more', textContent: 'Show more', onclick: () => getList(T.page + 1) }));
-	if (T.items && (T.list === 'trending' || T.list === 'latest') && cards.length) cards.push(el('button', { className: 'card more', textContent: 'Find more on TONE3000', onclick: () => browse('nam') }));
-	const nothing = { favorited: 'Tones you favorite on TONE3000 are listed here.', downloaded: 'Tones you’ve used are listed here.', created: 'Captures you’ve shared on TONE3000 are listed here.' }[T.list] || 'Nothing here right now.';
-	box.replaceChildren(el('div', { className: 'bar' }, lists, el('span', { className: 'gap' }), browseButton('Browse amps and pedals', 'nam', true), browseButton('Browse cabs', 'ir')),
-		el('div', { className: 'cards' }, ...(cards.length ? cards : [el('p', { className: 'none', textContent: T.error || (T.items ? nothing : 'Loading…') })])));
-	if (T.error) box.querySelector('.none')?.append(' ', el('button', { className: 'link', textContent: 'Try again', onclick: () => { getList(); drawTones(); } }));
-	box.querySelector('.cards').scrollTop = at;
+	const at = box.scrollTop, find = el('button', { className: 'card more', textContent: 'Look through everything', onclick: showCatalog });
+	if (mine) {
+		const l = list(T.tab, T.kind, T.q), cards = (l.items || []).map(card);
+		if (cards.length && l.page < l.pages && !l.error) cards.push(el('button', { className: 'card more', textContent: l.busy ? 'Loading…' : 'Show more', onclick: () => { l.more(); drawTones(); } }));
+		const nothing = T.q || T.kind ? 'Nothing here matches.' : { favorited: 'Tones you add to your favorites are kept here.', downloaded: 'Tones you’ve used are listed here.', created: 'Captures you’ve shared on TONE3000 are listed here.' }[T.tab];
+		box.replaceChildren(el('div', { className: 'cards' }, ...cards, ...(l.items && !cards.length ? [el('p', { className: 'none', textContent: nothing }), find] : [])), ...(l.error ? [retry(l)] : l.items ? [] : [el('p', { className: 'none', textContent: 'Loading…' })]));
+	} else {
+		const rows = [...(T.kind ? [T.kind] : ['amp', 'amp-cab', 'pedal', 'cab']).map((g) => [`Trending ${TKINDS.find((k) => k[0] === g)[1].toLowerCase()}`, list('trending', g)]), ['Just added', list('latest')]], seen = new Set();
+		box.replaceChildren(...rows.flatMap(([title, l]) => {
+			const items = (l.items || []).filter((t) => (!T.kind || t.gear === T.kind) && !seen.has(t.id)); items.forEach((t) => seen.add(t.id));
+			if (l.items && !items.length) return [];
+			return [el('h2', { textContent: title }), l.error ? retry(l) : l.items ? el('div', { className: 'cards' }, ...items.map(card)) : el('p', { className: 'none', textContent: 'Loading…' })];
+		}), el('h2', { textContent: 'More' }), el('div', { className: 'cards' }, find));
+	}
+	box.scrollTop = at;
+	if (T.open) drawOpen($('tOpen'));
 }
 function drawOpen(box) {
-	const { tone: t, models, error } = T.open, back = el('button', { className: 'link', textContent: '← Back', onclick: () => { T.open = null; drawTones(); } });
-	if (!t) { box.replaceChildren(el('div', { className: 'bar' }, back), el('p', { className: 'none', textContent: error || 'Loading…' })); return; }
-	const fav = el('button', { className: 'link', textContent: t.is_favorite ? '★ Favorite' : '☆ Add to favorites', onclick: () => { fav.disabled = true; askT3k('favorite', { id: t.id, on: !t.is_favorite }, (m) => { if (m.ok) { t.is_favorite = m.body.on; if (T.list === 'favorited') { T.items = null; T.want = 0; } } else say(m.error, true); }); } });
+	const { tone: t, models, error } = T.open, back = el('button', { className: 'link', textContent: 'Close', onclick: () => { T.open = null; drawTones(); } });
+	if (!t) { box.replaceChildren(el('div', { className: 'bar' }, el('span', { className: 'gap' }), back), el('p', { className: 'none', textContent: error || 'Loading…' })); return; }
+	const fav = el('button', { className: 'link', textContent: t.is_favorite ? '★ Favorite' : '☆ Add to favorites', onclick: () => { fav.disabled = true; askT3k('favorite', { id: t.id, on: !t.is_favorite }, (m) => { if (m.ok) { t.is_favorite = m.body.on; for (const k of [...lists.keys()]) if (k.startsWith('favorited')) lists.delete(k); } else say(m.error, true); }); } });
 	const at = box.querySelector('.detail') ? box.querySelector('.detail').scrollTop : 0;
 	const inUse = (m) => S.files.some((f) => f.t3k && f.t3k.model.id === m.id && S[f.kind] === f.path);
-	box.replaceChildren(el('div', { className: 'bar' }, back, el('span', { className: 'gap' }), fav, ...(web(t.url) ? [el('button', { className: 'link', textContent: 'See it on TONE3000', onclick: () => tell('link', { url: t.url.replace('.com//', '.com/') }) })] : [])),
+	const b4 = T.before;
+	box.replaceChildren(el('div', { className: 'bar' }, fav, ...(web(t.url) ? [el('button', { className: 'link', textContent: 'On TONE3000', title: 'Open its page in your browser', onclick: () => tell('link', { url: t.url.replace('.com//', '.com/') }) })] : []), el('span', { className: 'gap' }), back),
 		el('div', { className: 'detail' },
 			el('div', { className: 'head' }, picture((t.images || [])[0]), el('div', {}, el('h2', { textContent: t.title }), el('span', { className: 'by', textContent: [GEAR[t.gear] || t.gear, FORMAT[t.format] || t.format, ...(t.makes || []).slice(0, 2).map((k) => k.name), t.license && 'License: ' + String(t.license).toUpperCase()].filter(Boolean).join(' · ') }), by(t.user))),
 			...(t.description ? [el('p', { className: 'about', textContent: t.description })] : []),
-			el('div', {}, ...models.map((m) => { const on = inUse(m), ok = extOk(m), b = el('button', { className: 'use', disabled: !ok, onclick: () => useModel(t, m) }, el('b', { textContent: m.name || t.title, title: m.name || '' }), el('span', { textContent: m.architecture_version === '2' ? 'A2' : m.size || '' }), el('span', { textContent: on ? 'In use' : T.busy === m.id ? 'Getting it…' : ok ? 'Use' : 'Can’t open' })); b.setAttribute('aria-pressed', on); return el('div', { className: 'tone' + (on ? ' on' : '') }, b); }), ...(models.length ? [] : [el('p', { className: 'none', textContent: 'There’s nothing in this tone that Noodle can open.' })]))));
+			el('div', {}, ...models.map((m) => { const on = inUse(m), ok = extOk(m), b = el('button', { className: 'use', disabled: !ok, onclick: () => useModel(t, m) }, el('b', { textContent: m.name || t.title, title: m.name || '' }), el('span', { textContent: m.architecture_version === '2' ? 'A2' : m.size || '' }), el('span', { textContent: on ? 'In use' : T.busy === m.id ? 'Getting it…' : ok ? 'Use' : 'Can’t open' })); b.setAttribute('aria-pressed', on); return el('div', { className: 'tone' + (on ? ' on' : '') }, b); }), ...(models.length ? [] : [el('p', { className: 'none', textContent: 'There’s nothing in this tone that Noodle can open.' })]))),
+		...(b4 ? [el('button', { className: 'box', textContent: 'Put back ' + b4.name, onclick: putBack })] : []));
 	box.querySelector('.detail').scrollTop = at;
 }
-const placeBrowse = () => { if (screen !== 'browse') return; const r = $('browse').getBoundingClientRect(); tell('t3k', { do: 'place', x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }); };
-new ResizeObserver(placeBrowse).observe($('browse'));
 $('open').onclick = () => tell('pick');
 $('more').onclick = () => tell('link', { to: 'tone3000' });
 
@@ -324,14 +359,14 @@ $('again').onclick = () => tell('reopen');
 
 // ---- all of it ----
 function go(to) {
-	if (to === 'sound') { tell('look'); if (!$('soundBox').open) $('soundBox').showModal(); return; }
+	if (to === 'sound') { tell('look'); if (!$('soundBox').open) $('soundBox').showModal(); placeCatalog(); return; }
 	$('soundBox').close();
-	if (screen === 'browse' && to !== 'browse') tell('t3k', { do: 'close' });
-	screen = to; $('rig').hidden = to !== 'rig'; $('browse').hidden = to !== 'browse'; $('tuner').hidden = to !== 'tuner';
-	document.querySelectorAll('nav button').forEach((b) => (b.dataset.go === (to === 'browse' ? 'rig' : to) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-	tell('tuner', { on: to === 'tuner' }); hush(); placeBrowse();
+	if (to !== 'tones') hideCatalog();
+	const change = (screen === 'tones') !== (to === 'tones'); screen = to; $('rig').hidden = to === 'tuner'; $('tuner').hidden = to !== 'tuner'; $('rig').className = to === 'tones' ? 'tones' : '';
+	document.querySelectorAll('nav button').forEach((b) => (b.dataset.go === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+	tell('tuner', { on: to === 'tuner' }); hush(); if (change && S) drawTones();
 }
-window.noodleGo = go; window.noodleTones = (open) => { from = 't3k'; drawTones(); if (open) browse('nam'); }; // (the build's own check)
+window.noodleGo = go; window.noodleTones = (open) => { go('tones'); if (open) showCatalog(); }; // (the build's own check)
 document.querySelectorAll('[data-go]').forEach((b) => { b.addEventListener('click', () => go(b.dataset.go)); });
 function draw() {
 	const a = S.audio;
@@ -354,10 +389,12 @@ function got(m) {
 	if (first) { drawTuner(); go('rig'); if (!m.audio.choice.kind) go('sound'); }
 }
 for (const id of ['inst', 'tInst']) $(id).replaceChildren(...INSTRUMENTS.map(([label, l]) => el('optgroup', { label }, ...l.map(([v, t]) => new Option(t, v)))));
+let was = 'rig';
 addEventListener('keydown', (e) => {
-	if (e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || /^(SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+	if (e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || /^(SELECT|TEXTAREA)$/.test(e.target.tagName) || /^(search|text)$/.test(e.target.type)) return;
 	const k = e.key.toLowerCase();
-	if (k === 't') go(screen === 'tuner' ? 'rig' : 'tuner'); else if (k === 'm') $('mute').click();
+	if (k === 't' && screen !== 'tuner') was = screen;
+	if (k === 't') go(screen === 'tuner' ? was : 'tuner'); else if (k === 'm') $('mute').click();
 });
 let over = 0;
 addEventListener('dragenter', (e) => { e.preventDefault(); over++; $('dropHere').hidden = false; });
