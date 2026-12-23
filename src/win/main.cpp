@@ -123,7 +123,7 @@ static HRESULT ready (HRESULT hr, ICoreWebView2Controller* c)
 	web->add_NavigationStarting (Callback<ICoreWebView2NavigationStartingEventHandler> ([] (ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* a) -> HRESULT { LPWSTR u = nullptr; a->get_Uri (&u); if (!u || std::wstring (u).rfind (HOME, 0) != 0) a->put_Cancel (TRUE); CoTaskMemFree (u); return S_OK; }).Get (), nullptr);
 	web->add_NewWindowRequested (Callback<ICoreWebView2NewWindowRequestedEventHandler> ([] (ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* a) -> HRESULT { return a->put_Handled (TRUE); }).Get (), nullptr);
 	web->add_ProcessFailed (Callback<ICoreWebView2ProcessFailedEventHandler> ([] (ICoreWebView2*, ICoreWebView2ProcessFailedEventArgs*) -> HRESULT { PostMessageW (window, WM_APP + 2, 0, 0); return S_OK; }).Get (), nullptr);
-	if (!shots.empty ()) web->add_NavigationCompleted (Callback<ICoreWebView2NavigationCompletedEventHandler> ([] (ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs*) -> HRESULT { takeShot (); return S_OK; }).Get (), nullptr);
+	if (!shots.empty ()) web->add_NavigationCompleted (Callback<ICoreWebView2NavigationCompletedEventHandler> ([] (ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs* a) -> HRESULT { BOOL ok = FALSE; a->get_IsSuccess (&ok); if (ok) takeShot (); else fail (L"The screens didn't load.", E_FAIL); return S_OK; }).Get (), nullptr);
 	fit ();
 	web->Navigate (HOME);
 	return S_OK;
