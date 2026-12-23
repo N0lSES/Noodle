@@ -149,7 +149,7 @@ int main (int argc, char** argv)
 			for (int k = 0; k < 200 && !fs::exists (wide (amp)); k++) Sleep (5); for (int k = 0; k < 10; k++) { h.tick (); Sleep (5); } CHECK (state (h)["amp"] == amp);
 			{ std::lock_guard l (mu); slow = true; } tell (h, {{"do", "list"}, {"which", "favorited"}, {"n", 9}}); CHECK (wait (h, 9)["status"] == 429); slow = false;
 		}
-		std::string kept; { std::ifstream in (dir / L"tone3000.bin", std::ios::binary); kept.assign (std::istreambuf_iterator<char> (in), {}); } CHECK (!kept.empty ()); if (argc < 2) CHECK (kept.find ("access") == std::string::npos); // locked, not readable
+		std::string kept; { std::ifstream in (dir / L"tone3000.bin", std::ios::binary); kept.assign (std::istreambuf_iterator<char> (in), {}); } CHECK (!kept.empty ()); if (argc > 1 && !std::strcmp (argv[1], "net")) CHECK (kept.find ("access") == std::string::npos); // locked, not readable
 		{ // opened again: still signed in. Ended on their side: signed out, and says so.
 			Host h (dir, w); CHECK (state (h)["t3k"]["connected"] == true); { std::lock_guard l (mu); good = "x"; ended = true; } tell (h, {{"do", "list"}, {"which", "favorited"}, {"n", 1}}); { const auto r = wait (h, 1); CHECK (r["status"] == 401 && r["connected"] == false); } CHECK (!fs::exists (dir / L"tone3000.bin"));
 			ended = false; tell (h, {{"do", "browse"}}); h.browsed (std::string (Tone3000::kBack) + "?code=c&state=" + param ("state")); CHECK (wait (h, -1)["connected"] == true); tell (h, {{"do", "out"}, {"n", 2}}); CHECK (wait (h, 2)["connected"] == false); CHECK (!fs::exists (dir / L"tone3000.bin"));
@@ -157,6 +157,12 @@ int main (int argc, char** argv)
 		std::error_code ec; fs::remove_all (dir, ec);
 	}
 
+	if (argc > 1 && !std::strcmp (argv[1], "net")) // the real thing, against GitHub
+	{
+		const auto a = winHttp ({"GET", "https://github.com/N0lSES/Nabbit", "", ""}), b = winHttp ({"GET", "https://github.com/N0lSES/Nabbit/releases/latest", "", ""}), c = winHttp ({"POST", "https://github.com/login/oauth/access_token", "", "client_id=x&code=y"}), d = winHttp ({"GET", "https://api.github.com/user", "wrong", ""}), e = winHttp ({"GET", "https://nothing.invalid/", "", ""}), f = winHttp ({"GET", "http://github.com/", "", ""});
+		std::printf ("net: %d (%zu bytes), %d -> %s, %d, %d, %d, %d\n", a.status, a.body.size (), b.status, b.location.c_str (), c.status, d.status, e.status, f.status);
+		CHECK (a.status == 200 && a.body.find ("<html") != std::string::npos); CHECK (b.status == 302 && b.location.find ("/releases/tag/") != std::string::npos); CHECK (c.status >= 200 && c.status < 500); CHECK (d.status == 401); CHECK (e.status == 0); CHECK (f.status == 0);
+	}
 	if (argc > 1 && !std::strcmp (argv[1], "wasapi"))
 		for (const char* kind : {"shared", "exclusive"})
 		{
