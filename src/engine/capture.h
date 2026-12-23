@@ -34,7 +34,6 @@ public:
 	void process (float* x, int n);                       // in place, n ≤ maxBlock
 	int latency () const { return late; }
 	float makeup () const { return gain; }                // so captures are about as loud as each other
-	std::string title;                                    // from the file's own notes, when it has any
 
 private:
 	Capture ();

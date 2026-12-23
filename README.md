@@ -15,8 +15,19 @@ Plug a guitar or bass in and play: a tuner, amps, cabinets and effects, with as 
 The chain is Gate → Drive → Amp → Cab → Delay → Reverb. Click one for its knobs, double-click to switch it on or off. Double-click a knob to put it back.
 
 - Pick your instrument and playing style for a rig to start from, and **Save** your own.
-- **Open a .nam or .wav file**, or drop it on the window: amp captures made with Neural Amp Modeler (such as the ones on [TONE3000](https://www.tone3000.com/)) and cabinet impulse responses.
+- **TONE3000** is built in: see below.
+- **Open a .nam or .wav file**, or drop it on the window: amps and pedals captured with Neural Amp Modeler, and cabinet impulse responses.
 - Everything works without files, too, with Noodle's own simple amps.
+
+## TONE3000
+
+<img src="assets/tone3000.svg" width="260" alt="TONE3000">
+
+Powered by [TONE3000](https://www.tone3000.com/), a free library of amps, pedals and cabinets captured by musicians all over the world. Open the **TONE3000** tab in the rig and sign in (or make an account): your favorites and downloads are there, with what's trending and new, and **Browse** opens the whole catalog inside Noodle. One click and you're playing through it; pedals go in front of the amp by themselves.
+
+You sign in on TONE3000's own page. Noodle keeps only the pass they give it, locked to your Windows account, and forgets it when you sign out. Each tone belongs to whoever made it, under the license shown with it.
+
+Noodle is an independent program: TONE3000 doesn't make or endorse it.
 
 ## Tuner
 

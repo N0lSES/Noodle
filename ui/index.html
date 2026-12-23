@@ -28,9 +28,10 @@
 	<div class="split">
 		<section id="knobs"></section>
 		<section id="tones">
-			<div class="row"><h2>Amps and cabs</h2><div id="kinds" class="row"></div></div>
+			<div class="row tabs"><div id="from" role="group" aria-label="Where from"><button data-from="pc">On this PC</button><button data-from="t3k" aria-label="TONE3000"><img src="tone3000.svg" alt=""></button></div><div id="kinds" class="row"></div><div id="who" class="row" hidden></div></div>
 			<div id="list"></div>
-			<div class="row"><button class="link" id="more">Find captures on TONE3000</button><button class="box strong" id="open">Open a .nam or .wav file</button></div>
+			<div id="t3k" hidden></div>
+			<div class="row" id="pcFoot"><button class="link" id="more">Find captures on TONE3000</button><button class="box strong" id="open">Open a .nam or .wav file</button></div>
 		</section>
 	</div>
 </main>
@@ -46,6 +47,8 @@
 		<div class="row"><label class="tick"><input type="checkbox" id="quiet"> Mute while tuning</label><label class="tick"><input type="checkbox" id="lefty"> Left-handed</label></div>
 	</div>
 </main>
+
+<main id="browse" hidden><p>Opening TONE3000…</p></main>
 
 <footer>
 	<label>Input <span class="meter"><i id="mIn"></i></span></label>

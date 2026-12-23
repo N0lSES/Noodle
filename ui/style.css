@@ -69,6 +69,51 @@ section { border: 1px solid var(--line); background: var(--panel); padding: 18px
 #knobs label span { display: flex; justify-content: space-between; }
 .switch { width: 60px; height: 32px; border: 1px solid var(--edge); background: none; color: var(--soft); font-weight: 700; font-size: 13px; flex: none; }
 .switch[aria-pressed=true] { background: var(--red); border-color: var(--red); color: var(--bg); }
+#from { display: flex; height: 38px; }
+#from button { border: 1px solid var(--edge); background: none; padding: 0 16px; display: flex; align-items: center; }
+#from button + button { border-left: 0; }
+#from button[aria-pressed=true] { background: var(--tint); box-shadow: inset 0 -3px var(--red); color: #fff; }
+#from img { height: 15px; display: block; }
+.tabs { min-height: 38px; }
+#who { gap: 10px; min-width: 0; }
+#who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; max-width: 160px; }
+.face { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; background: var(--line); display: grid; place-items: center; font-size: 11px; color: var(--text); overflow: hidden; }
+#t3k { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+#t3k .bar { display: flex; align-items: center; gap: 10px; }
+#t3k .bar .box, #t3k .bar select { height: 36px; }
+.box img { height: 12px; display: block; }
+.box.go { display: flex; align-items: center; gap: 10px; }
+.cards { flex: 1; min-height: 60px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; align-content: start; scrollbar-gutter: stable; }
+.card { display: flex; gap: 12px; align-items: center; min-width: 0; text-align: left; border: 1px solid var(--line); background: var(--bg); padding: 8px; }
+button.card:hover { border-color: var(--text); }
+.pic { width: 60px; height: 60px; object-fit: cover; flex: none; background: var(--line); display: grid; place-items: center; }
+.pic img { height: 7px; }
+.card > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.card b, .card span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card span.t { color: var(--soft); font-size: 13px; }
+.by { display: flex; align-items: center; gap: 7px; color: var(--soft); font-size: 13px; min-width: 0; }
+.by span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.by .face { width: 18px; height: 18px; font-size: 10px; }
+.card.more { justify-content: center; border-style: dashed; color: var(--soft); min-height: 78px; }
+.none { color: var(--soft); padding: 12px; }
+.splash { margin: auto; max-width: 480px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; color: var(--soft); }
+.splash img { width: 260px; }
+.splash .fine { font-size: 12px; color: var(--muted); }
+.detail { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.detail .head { display: flex; gap: 16px; align-items: flex-start; }
+.detail .head > div { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.detail .pic { width: 96px; height: 96px; }
+.detail p.about { margin: 0; color: var(--soft); max-height: 6.6em; overflow: auto; white-space: pre-line; user-select: text; }
+.detail .tone > .use { grid-template-columns: minmax(0, 1fr) 90px 90px; }
+.detail .tone { padding-right: 0 !important; }
+.stage .top2 { display: flex; justify-content: space-between; align-items: flex-start; }
+.stage .cap { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.stage .cap .pic { width: 44px; height: 44px; }
+.stage .cap img.mark { height: 8px; }
+.tone .pic { width: 32px; height: 32px; }
+.tone .nm { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tone .nm img.mark { height: 8px; flex: none; }
+#browse { align-items: center; justify-content: center; color: var(--soft); }
 #kinds .box { height: 34px; padding: 0 12px; }
 #kinds .box[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 400; }
 #list { flex: 1; min-height: 60px; overflow: auto; }
@@ -79,9 +124,9 @@ section { border: 1px solid var(--line); background: var(--panel); padding: 18px
 .tone > .use:hover { background: #1d1d1b; }
 .tone span, .tone b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tone span { color: var(--soft); }
-.tone span:last-child { text-align: right; }
+.tone > .use > span:last-child { text-align: right; }
 .tone.on { background: var(--tint); }
-.tone.on > .use span:last-child { color: #ff6a5f; }
+.tone.on > .use > span:last-child { color: #ff6a5f; }
 .tone.gone b { color: var(--muted); }
 .tone .x { width: 40px; border: 0; background: none; color: var(--muted); font-size: 18px; }
 .tone .x:hover { color: #fff; }
@@ -123,5 +168,5 @@ dialog p { color: var(--soft); margin: 10px 0 16px; }
 #say.bad { background: var(--tint); color: var(--text); border: 1px solid var(--red); }
 #say button { margin-left: 14px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; padding: 0; }
 #dropHere { position: fixed; inset: 14px; display: grid; place-items: center; border: 2px dashed var(--red); background: #0c0c0ce6; font: 400 22px Michroma, sans-serif; z-index: 9; pointer-events: none; }
-@media (max-width: 1180px) { .top { gap: 10px; } .top h1 { display: none; } #inst, #style { max-width: 170px; } #chain { height: 120px; } footer input { width: 100px; } .meter { width: 100px; } }
-@media (max-height: 760px) { #chain { height: 112px; } .top { padding-block: 12px; } .split { padding-block: 12px; } section { gap: 11px; padding-block: 14px; } #note { font-size: 72px; } }
+@media (max-width: 1180px) { #t3k .bar { flex-wrap: wrap; } #t3k .bar .gap { flex-basis: 0; min-width: 0; } #t3k .bar .box { padding: 0 10px; } #t3k .bar .box:not(.strong) img { display: none; } .splash { gap: 10px; } .splash img { width: 200px; } .stage .cap .pic { width: 30px; height: 30px; } .stage .cap { gap: 3px; } .stage .cap img.mark { height: 6px; } .top { gap: 10px; } .top h1 { display: none; } #inst, #style { max-width: 170px; } #chain { height: 120px; } footer input { width: 100px; } .meter { width: 100px; } }
+@media (max-height: 760px) { .stage .cap .pic { width: 30px; height: 30px; } .stage .cap { gap: 3px; } .stage button { padding: 10px 14px; } .stage button[aria-pressed=true] { padding: 9px 13px; } #chain { height: 112px; } .top { padding-block: 12px; } .split { padding-block: 12px; } section { gap: 11px; padding-block: 14px; } #note { font-size: 72px; } }

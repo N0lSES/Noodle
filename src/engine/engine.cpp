@@ -26,6 +26,7 @@ Engine::Engine ()
 Engine::~Engine ()
 {
 	delete amp.live; delete amp.next.load (); delete amp.old.load ();
+	delete pedal.live; delete pedal.next.load (); delete pedal.old.load ();
 	delete cab.live; delete cab.next.load (); delete cab.old.load ();
 }
 void Engine::prepare (double sr)
@@ -33,7 +34,7 @@ void Engine::prepare (double sr)
 	const bool changed = std::fabs (sr - rate) > 0.5;
 	rate = sr;
 	for (auto* v : {&key, &x, &wet, &tmp}) v->assign (kChunk, 0.0f);
-	gate.prepare (sr); drive.prepare (sr); own.prepare (sr); ownCab.prepare (sr); tone.prepare (sr); cuts.prepare (sr); delay.prepare (sr); reverb.prepare (sr); tuner.prepare (sr);
+	gate.prepare (sr); drive.prepare (sr); own.prepare (sr); ownCab.prepare (sr); tone.prepare (sr); pedalTone.prepare (sr); pedalIn.prepare (sr); pedalOut.prepare (sr); cuts.prepare (sr); delay.prepare (sr); reverb.prepare (sr); tuner.prepare (sr);
 	inGain.prepare (sr); ampOut.prepare (sr); vol.prepare (sr); inGain.jump (1); ampOut.jump (1); vol.jump (0);
 	muted = 0;
 	if (changed)
@@ -41,9 +42,10 @@ void Engine::prepare (double sr)
 		// (stopped: straight in, nothing to fade) a file that's gone by now: Noodle's own instead
 		auto again = [] (auto& s, auto&& load) { delete s.live; s.live = nullptr; delete s.next.exchange (nullptr); s.waiting = false; delete s.old.exchange (nullptr); try { s.live = load ().release (); } catch (...) { } };
 		again (amp, [&] { return ampFile.empty () ? nullptr : Capture::load (ampFile, sr, kChunk); });
+		again (pedal, [&] { return driveFile.empty () ? nullptr : Capture::load (driveFile, sr, kChunk); });
 		again (cab, [&] { return cabFile.empty () ? nullptr : Cabinet::load (cabFile, sr, kChunk); });
 	}
-	late = amp.live ? amp.live->latency () : 0;
+	if (changed) { lateAmp = amp.live ? amp.live->latency () : 0; latePedal = pedal.live ? pedal.live->latency () : 0; late = lateAmp + latePedal; }
 }
 
 template <class T> void Engine::give (Slot<T>& s, std::unique_ptr<T> v)
@@ -53,7 +55,7 @@ template <class T> void Engine::give (Slot<T>& s, std::unique_ptr<T> v)
 	tidyUp ();
 }
 // A new capture or cabinet: the sound dips for a few milliseconds as it changes, so there's no click.
-template <class T> void Engine::take (Slot<T>& s, float*, int)
+template <class T> void Engine::take (Slot<T>& s)
 {
 	if (!s.waiting.load (std::memory_order_acquire)) return;
 	if (muted > 0.001f || s.old.load () != nullptr) return; // (not quiet yet, or the last one isn't collected)
@@ -65,8 +67,15 @@ void Engine::loadAmp (const std::filesystem::path& file)
 {
 	std::unique_ptr<Capture> c;
 	if (!file.empty ()) c = Capture::load (file, rate, kChunk);
-	ampFile = file; title = c ? c->title : ""; late = c ? c->latency () : 0;
+	ampFile = file; lateAmp = c ? c->latency () : 0; late = lateAmp + latePedal;
 	give (amp, std::move (c));
+}
+void Engine::loadDrive (const std::filesystem::path& file)
+{
+	std::unique_ptr<Capture> c;
+	if (!file.empty ()) c = Capture::load (file, rate, kChunk);
+	driveFile = file; latePedal = c ? c->latency () : 0; late = lateAmp + latePedal;
+	give (pedal, std::move (c));
 }
 void Engine::loadCab (const std::filesystem::path& file)
 {
@@ -75,7 +84,7 @@ void Engine::loadCab (const std::filesystem::path& file)
 	cabFile = file;
 	give (cab, std::move (c));
 }
-void Engine::tidyUp () { delete amp.old.exchange (nullptr); delete cab.old.exchange (nullptr); }
+void Engine::tidyUp () { delete amp.old.exchange (nullptr); delete cab.old.exchange (nullptr); delete pedal.old.exchange (nullptr); }
 
 Meters Engine::meters () { return {mIn.exchange (0), mOut.exchange (0), mGate.load (), mLoad.load (), mClip.exchange (false)}; }
 
@@ -116,12 +125,19 @@ void Engine::chunk (const float* in, float* L, float* R, int n)
 	if (top > 0.985f) mClip.store (true);
 	tuner.feed (key.data (), n);
 
-	take (amp, nullptr, 0); take (cab, nullptr, 0);
+	take (amp); take (cab); take (pedal);
 
 	if (P (gate_on) > 0.5f) { gate.set (P (gate_threshold), P (gate_release)); gate.process (key.data (), x.data (), n); mGate.store (gate.gain ()); } else mGate.store (1);
 
 	drive.set (P (drive_drive), P (drive_tone), P (drive_level));
-	{ const float a = turn (driveMix, P (drive_on) > 0.5f); mixed (a, driveMix, [&] (float* y) { drive.process (y, n); }); }
+	{ const float a = turn (driveMix, P (drive_on) > 0.5f); mixed (a, driveMix, [&] (float* y) {
+		if (!pedal.live) { drive.process (y, n); return; }
+		// A captured pedal, at its own level (not evened out: how hard it hits the amp is the point). 5 leaves it as it was.
+		pedalIn.set (dbToGain ((P (drive_drive) - 5) * 4)); pedalOut.set (dbToGain ((P (drive_level) - 5) * 3)); pedalTone.set (5, 5, P (drive_tone));
+		for (int i = 0; i < n; i++) y[i] *= pedalIn.next ();
+		pedal.live->process (y, n); pedalTone.process (y, n);
+		for (int i = 0; i < n; i++) y[i] *= pedalOut.next ();
+	}); }
 
 	{
 		const float a = turn (ampMix, P (amp_on) > 0.5f);
@@ -159,7 +175,8 @@ void Engine::chunk (const float* in, float* L, float* R, int n)
 	reverb.process (wet.data (), L, R, n);
 
 	const float level = P (volume) <= 0 ? 0 : dbToGain ((P (volume) - 10) * 4);
-	const bool quiet = P (mute) > 0.5f || (amp.waiting.load () && !amp.old.load ()) || (cab.waiting.load () && !cab.old.load ());
+	auto next = [] (auto& s) { return s.waiting.load () && !s.old.load (); };
+	const bool quiet = P (mute) > 0.5f || next (amp) || next (cab) || next (pedal);
 	vol.set (level);
 	const float to = quiet ? 0.0f : 1.0f, step = 1.0f / (float)(rate * (quiet ? 0.004 : 0.012));
 	top = 0;

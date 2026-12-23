@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0
+
+- **TONE3000 is built in.** Sign in from the rig, see your favorites, downloads, and what's trending and new, browse their whole catalog without leaving Noodle, and play through any capture with one click.
+- **Captured pedals** (.nam) go in the Drive spot, in front of the amp, with their own Drive, Tone and Level.
+- A saved rig whose TONE3000 tone is missing gets it again by itself.
+
 ## 0.1.0
 
 The first piece: plug in, tune up and play.

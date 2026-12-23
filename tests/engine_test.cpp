@@ -141,7 +141,7 @@ int main (int argc, char** argv)
 		}
 		CHECK (!ok.empty (), "no example captures");
 		Engine e; e.set (gate_on, 0); const auto x = pluck (110, 48000, 4); size_t n = 0;
-		const auto o = play (e, x, 64, [&] (size_t i) { if (i % 9600 == 0) { n++; e.loadAmp (n % 3 == 0 ? fs::path () : ok[n % ok.size ()]); } });
+		const auto o = play (e, x, 64, [&] (size_t i) { if (i % 9600 == 0) { n++; e.loadAmp (n % 3 == 0 ? fs::path () : ok[n % ok.size ()]); e.set (drive_on, 1); e.loadDrive (n % 2 ? ok[(n + 1) % ok.size ()] : fs::path ()); } });
 		float jump = 0; for (size_t i = 1; i < o.L.size (); i++) jump = std::max (jump, std::fabs (o.L[i] - o.L[i - 1])); CHECK (!o.bad && jump < 0.5f, "swapping: biggest step %g", jump);
 	}
 	fs::remove_all (tmp);

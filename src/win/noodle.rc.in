@@ -3,6 +3,7 @@
 index.html RCDATA "@NOODLE_DIR@/ui/index.html"
 style.css RCDATA "@NOODLE_DIR@/ui/style.css"
 app.js RCDATA "@NOODLE_DIR@/ui/app.js"
+tone3000.svg RCDATA "@NOODLE_DIR@/assets/tone3000.svg"
 icon.png RCDATA "@NOODLE_DIR@/assets/icon.png"
 Michroma-Regular.ttf RCDATA "@NOODLE_DIR@/assets/fonts/Michroma-Regular.ttf"
 SpaceMono-Regular.ttf RCDATA "@NOODLE_DIR@/assets/fonts/SpaceMono-Regular.ttf"

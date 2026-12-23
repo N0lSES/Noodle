@@ -96,7 +96,7 @@ void Capture::process (float* x, int n)
 std::unique_ptr<Cabinet> Cabinet::load (const std::filesystem::path& file, double sr, int maxBlock)
 {
 	Wav w = readWav (file);
-	if (w.data.size () > (size_t)(w.rate * 3)) throw std::runtime_error ("That's a recording, not a cabinet: cabinet files are under 3 seconds.");
+	if (w.data.size () > (size_t)(w.rate * 3)) throw std::runtime_error ("That's too long for a cabinet (they're under 3 seconds): it may be a recording, or a reverb.");
 	return from (resample (w.data, w.rate, sr), maxBlock);
 }
 std::unique_ptr<Cabinet> Cabinet::from (std::vector<float> ir, int maxBlock)

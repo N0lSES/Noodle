@@ -1,5 +1,5 @@
 cmake_minimum_required (VERSION 3.24)
-project (Noodle VERSION 0.1.0 LANGUAGES CXX RC)
+project (Noodle VERSION 0.2.0 LANGUAGES CXX RC)
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
 set (CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # nothing to install beside it
@@ -15,12 +15,12 @@ FetchContent_MakeAvailable (nam asio webview2)
 # Everything but the window: shared with the tests. (An object library: captures' layers sign themselves up as
 # the program starts, which a plain library would leave out.)
 file (GLOB_RECURSE NAM_SOURCES ${nam_SOURCE_DIR}/NAM/*.cpp)
-add_library (core OBJECT ${NAM_SOURCES} src/engine/capture.cpp src/engine/engine.cpp src/win/asio_device.cpp src/win/wasapi_device.cpp src/win/host.cpp)
+add_library (core OBJECT ${NAM_SOURCES} src/engine/capture.cpp src/engine/engine.cpp src/win/asio_device.cpp src/win/wasapi_device.cpp src/win/host.cpp src/win/t3k.cpp)
 target_include_directories (core PUBLIC src/engine src/win ${asio_SOURCE_DIR}/common)
 target_include_directories (core SYSTEM PUBLIC ${nam_SOURCE_DIR} ${nam_SOURCE_DIR}/NAM ${nam_SOURCE_DIR}/Dependencies/eigen ${nam_SOURCE_DIR}/Dependencies/nlohmann)
 target_compile_definitions (core PUBLIC NOODLE_VERSION="${PROJECT_VERSION}" NAM_ENABLE_A2_FAST NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0A00 _CRT_SECURE_NO_WARNINGS)
 target_compile_options (core PUBLIC /utf-8 /bigobj /EHsc PRIVATE /arch:AVX2 $<$<CONFIG:Release>:/O2>)
-target_link_libraries (core PUBLIC ole32 oleaut32 avrt advapi32 user32 shell32)
+target_link_libraries (core PUBLIC ole32 oleaut32 avrt advapi32 user32 shell32 winhttp bcrypt crypt32)
 
 set (NOODLE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 configure_file (src/win/noodle.rc.in noodle.rc @ONLY)

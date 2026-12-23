@@ -1,4 +1,4 @@
-// Noodle's sound: guitar in → gate → drive → amp (a capture, or one of Noodle's own) → tone → cabinet →
+// Noodle's sound: guitar in → gate → drive (a pedal's capture, or Noodle's own) → amp (a capture, or one of Noodle's own) → tone → cabinet →
 // delay → reverb → out in stereo. One Engine; the audio driver calls process() on its own thread, everything
 // else is called from the window's.
 #pragma once
@@ -45,7 +45,7 @@ public:
 	// An empty path: Noodle's own. Throws with a message to show; what was playing carries on then.
 	void loadAmp (const std::filesystem::path& file);
 	void loadCab (const std::filesystem::path& file);
-	std::string ampTitle () const { return title; }
+	void loadDrive (const std::filesystem::path& file);
 	void tidyUp ();                     // now and then: what's no longer used is let go
 	int latency () const { return late.load (); } // samples the effects themselves add
 	Meters meters ();                   // since last asked
@@ -56,16 +56,16 @@ private:
 		T* live = nullptr; std::atomic<T*> next {nullptr}, old {nullptr}; std::atomic<bool> waiting {false};
 	};
 	template <class T> void give (Slot<T>& s, std::unique_ptr<T> v);
-	template <class T> void take (Slot<T>& s, float* x, int n);
+	template <class T> void take (Slot<T>& s);
 	void chunk (const float* in, float* L, float* R, int n);
 	std::atomic<float> p[kParams];
 	double rate = 48000;
-	std::filesystem::path ampFile, cabFile; std::string title;
-	Slot<Capture> amp; Slot<Cabinet> cab;
-	Gate gate; Drive drive; BuiltInAmp own; BuiltInCab ownCab; Tone tone; Cuts cuts; Delay delay; Reverb reverb;
-	Glide inGain, ampOut, vol, blend;
+	std::filesystem::path ampFile, cabFile, driveFile;
+	Slot<Capture> amp, pedal; Slot<Cabinet> cab;
+	Gate gate; Drive drive; BuiltInAmp own; BuiltInCab ownCab; Tone tone, pedalTone; Cuts cuts; Delay delay; Reverb reverb;
+	Glide inGain, ampOut, pedalIn, pedalOut, vol, blend;
 	float driveMix = 0, ampMix = 1, cabMix = 1, delayMix = 0, verbMix = 1, muted = 1;
 	std::vector<float> key, x, wet, tmp;
-	std::atomic<float> mIn {0}, mOut {0}, mGate {0}, mLoad {0}; std::atomic<bool> mClip {false}; std::atomic<int> late {0};
+	std::atomic<float> mIn {0}, mOut {0}, mGate {0}, mLoad {0}; std::atomic<bool> mClip {false}; std::atomic<int> late {0}; int lateAmp = 0, latePedal = 0;
 };
 } // namespace noodle

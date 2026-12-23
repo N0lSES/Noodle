@@ -61,9 +61,9 @@ static HRESULT serve (ICoreWebView2WebResourceRequestedEventArgs* a)
 	else
 	{
 		const auto end = name.substr (name.rfind (L'.') + 1);
-		const wchar_t* type = end == L"html" ? L"text/html; charset=utf-8" : end == L"css" ? L"text/css; charset=utf-8" : end == L"js" ? L"text/javascript; charset=utf-8" : end == L"png" ? L"image/png" : L"font/ttf";
+		const wchar_t* type = end == L"html" ? L"text/html; charset=utf-8" : end == L"css" ? L"text/css; charset=utf-8" : end == L"js" ? L"text/javascript; charset=utf-8" : end == L"png" ? L"image/png" : end == L"svg" ? L"image/svg+xml" : L"font/ttf";
 		ComPtr<IStream> s; s.Attach (SHCreateMemStream ((const BYTE*)LockResource (LoadResource (nullptr, r)), SizeofResource (nullptr, r)));
-		const std::wstring head = std::wstring (L"Content-Type: ") + type + L"\r\nContent-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:";
+		const std::wstring head = std::wstring (L"Content-Type: ") + type + L"\r\nContent-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:";
 		environment->CreateWebResourceResponse (s.Get (), 200, L"OK", head.c_str (), &reply);
 	}
 	return a->put_Response (reply.Get ());
@@ -82,6 +82,63 @@ static HRESULT heard (ICoreWebView2WebMessageReceivedEventArgs* a)
 	host->files (files);
 	return S_OK;
 }
+
+// ---- TONE3000's own pages: a second page, in a pane laid over the screen. It has no way to talk to Noodle but
+// the address it ends on. ----
+static HWND pane;
+static ComPtr<ICoreWebView2Controller> tonesView;
+static std::string tonesUrl;
+static bool tonesOpening = false;
+static void closeBrowse ()
+{
+	ShowWindow (pane, SW_HIDE); tonesUrl.clear ();
+	// (closed after the event that ended it is over)
+	if (tonesView) PostMessageW (window, WM_APP + 3, 0, 0);
+	if (controller) controller->MoveFocus (COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+}
+static void openOutside (const std::wstring& u) { if (u.rfind (L"https://", 0) == 0) ShellExecuteW (window, L"open", u.c_str (), nullptr, nullptr, SW_SHOWNORMAL); }
+static HRESULT tonesReady (HRESULT hr, ICoreWebView2Controller* c)
+{
+	tonesOpening = false;
+	if (FAILED (hr) || !c) { host->browsed (std::string (Tone3000::kBack) + "?canceled=true"); return S_OK; }
+	if (tonesUrl.empty ()) { c->Close (); return S_OK; } // (closed again already)
+	tonesView = c;
+	ComPtr<ICoreWebView2Controller2> look; if (SUCCEEDED (tonesView.As (&look))) look->put_DefaultBackgroundColor ({255, 12, 12, 12});
+	ComPtr<ICoreWebView2> page; c->get_CoreWebView2 (&page); ComPtr<ICoreWebView2Settings> s; page->get_Settings (&s);
+	s->put_IsWebMessageEnabled (FALSE); s->put_AreHostObjectsAllowed (FALSE); s->put_IsStatusBarEnabled (FALSE); s->put_AreDevToolsEnabled (FALSE);
+	page->add_NavigationStarting (Callback<ICoreWebView2NavigationStartingEventHandler> ([] (ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* a) -> HRESULT {
+		LPWSTR u = nullptr; a->get_Uri (&u); const std::string url = u ? utf8 (u) : ""; CoTaskMemFree (u);
+		if (url.rfind (Tone3000::kBack, 0) == 0) { a->put_Cancel (TRUE); if (!tonesUrl.empty ()) host->browsed (url); }
+		else if (url.rfind ("https://", 0) != 0 && url != "about:blank") a->put_Cancel (TRUE);
+		return S_OK;
+	}).Get (), nullptr);
+	page->add_NewWindowRequested (Callback<ICoreWebView2NewWindowRequestedEventHandler> ([] (ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* a) -> HRESULT { LPWSTR u = nullptr; a->get_Uri (&u); if (u) openOutside (u); CoTaskMemFree (u); return a->put_Handled (TRUE); }).Get (), nullptr);
+	ComPtr<ICoreWebView2_4> four; if (SUCCEEDED (page.As (&four))) four->add_DownloadStarting (Callback<ICoreWebView2DownloadStartingEventHandler> ([] (ICoreWebView2*, ICoreWebView2DownloadStartingEventArgs* a) -> HRESULT { return a->put_Cancel (TRUE); }).Get (), nullptr);
+	RECT r; GetClientRect (pane, &r); c->put_Bounds (r);
+	page->Navigate (wide (tonesUrl).c_str ());
+	c->MoveFocus (COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+	return S_OK;
+}
+static void browse (const std::string& url)
+{
+	tonesUrl = url; ShowWindow (pane, SW_SHOWNA); SetWindowPos (pane, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+	if (tonesView) { ComPtr<ICoreWebView2> page; tonesView->get_CoreWebView2 (&page); page->Navigate (wide (url).c_str ()); return; }
+	if (tonesOpening || !environment) return;
+	tonesOpening = true;
+	environment->CreateCoreWebView2Controller (pane, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler> ([] (HRESULT r, ICoreWebView2Controller* k) { return tonesReady (r, k); }).Get ());
+}
+static void place (int x, int y, int w, int h)
+{
+	const int d = (int)GetDpiForWindow (window);
+	SetWindowPos (pane, HWND_TOP, MulDiv (x, d, 96), MulDiv (y, d, 96), MulDiv (w, d, 96), MulDiv (h, d, 96), SWP_NOACTIVATE);
+	if (tonesView) { RECT r; GetClientRect (pane, &r); tonesView->put_Bounds (r); }
+}
+static void forget ()
+{
+	ComPtr<ICoreWebView2_13> page; ComPtr<ICoreWebView2Profile> p; ComPtr<ICoreWebView2Profile2> two;
+	if (web && SUCCEEDED (web.As (&page)) && SUCCEEDED (page->get_Profile (&p)) && SUCCEEDED (p.As (&two))) two->ClearBrowsingDataAll (Callback<ICoreWebView2ClearBrowsingDataCompletedHandler> ([] (HRESULT) -> HRESULT { return S_OK; }).Get ());
+}
+
 static void fit () { if (!controller) return; RECT r; GetClientRect (window, &r); controller->put_Bounds (r); }
 static void fail (const wchar_t* what, HRESULT hr)
 {
@@ -92,17 +149,18 @@ static void fail (const wchar_t* what, HRESULT hr)
 
 static void takeShot ()
 {
-	static const wchar_t* const DO[] = {L"noodleGo('rig')", L"noodleGo('tuner')", L"noodleGo('sound')"};
-	if (shot >= 3) { PostQuitMessage (0); return; }
+	static const wchar_t* const DO[] = {L"noodleGo('rig')", L"noodleGo('tuner')", L"noodleGo('sound')", L"noodleTones(true)"};
+	if (shot >= (host->kept.contains ("t3kKey") ? 4 : 3)) { PostQuitMessage (0); return; }
 	web->ExecuteScript (DO[shot], nullptr);
-	SetTimer (window, 2, 900, nullptr);
+	SetTimer (window, 2, shot == 3 ? 9000 : 900, nullptr);
 }
 static void saveShot ()
 {
 	KillTimer (window, 2);
 	ComPtr<IStream> s; const auto to = shots / (std::to_wstring (shot) + L".png");
 	SHCreateStreamOnFileEx (to.c_str (), STGM_CREATE | STGM_WRITE, FILE_ATTRIBUTE_NORMAL, TRUE, nullptr, &s);
-	web->CapturePreview (COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG, s.Get (), Callback<ICoreWebView2CapturePreviewCompletedHandler> ([s] (HRESULT) -> HRESULT { s->Commit (STGC_DEFAULT); shot++; takeShot (); return S_OK; }).Get ());
+	ComPtr<ICoreWebView2> page = web; if (shot == 3) { if (!tonesView || !IsWindowVisible (pane)) { fail (L"TONE3000's pane didn't open.", E_FAIL); return; } tonesView->get_CoreWebView2 (&page); }
+	page->CapturePreview (COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG, s.Get (), Callback<ICoreWebView2CapturePreviewCompletedHandler> ([s] (HRESULT) -> HRESULT { s->Commit (STGC_DEFAULT); shot++; takeShot (); return S_OK; }).Get ());
 }
 
 static HRESULT ready (HRESULT hr, ICoreWebView2Controller* c)
@@ -116,7 +174,7 @@ static HRESULT ready (HRESULT hr, ICoreWebView2Controller* c)
 	s->put_AreDevToolsEnabled (FALSE);
 #endif
 	ComPtr<ICoreWebView2Settings3> s3; if (SUCCEEDED (s.As (&s3))) s3->put_AreBrowserAcceleratorKeysEnabled (FALSE);
-	web->AddWebResourceRequestedFilter (L"*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+	web->AddWebResourceRequestedFilter (L"https://noodle.nabbit/*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
 	web->add_WebResourceRequested (Callback<ICoreWebView2WebResourceRequestedEventHandler> ([] (ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs* a) { return serve (a); }).Get (), nullptr);
 	web->add_WebMessageReceived (Callback<ICoreWebView2WebMessageReceivedEventHandler> ([] (ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs* a) { return heard (a); }).Get (), nullptr);
 	// This window only ever shows Noodle.
@@ -134,12 +192,14 @@ static LRESULT CALLBACK proc (HWND h, UINT m, WPARAM w, LPARAM l)
 	switch (m)
 	{
 		case WM_SIZE: fit (); if (controller) controller->put_IsVisible (w != SIZE_MINIMIZED); return 0;
-		case WM_MOVE: if (controller) controller->NotifyParentWindowPositionChanged (); return 0;
+		case WM_MOVE: if (controller) controller->NotifyParentWindowPositionChanged (); if (tonesView) tonesView->NotifyParentWindowPositionChanged (); return 0;
 		case WM_SETFOCUS: if (controller) controller->MoveFocus (COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); return 0;
 		case WM_GETMINMAXINFO: { const int d = (int)GetDpiForWindow (h); ((MINMAXINFO*)l)->ptMinTrackSize = {MulDiv (1000, d, 96), MulDiv (680, d, 96)}; return 0; }
 		case WM_DPICHANGED: { const RECT* r = (const RECT*)l; SetWindowPos (h, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE); return 0; }
+		case WM_CTLCOLORSTATIC: return (LRESULT)GetClassLongPtrW (h, GCLP_HBRBACKGROUND);
 		case WM_TIMER: if (w == 1 && host) host->tick (); else if (w == 2) saveShot (); return 0;
 		case WM_APP + 2: if (web) web->Reload (); return 0;
+		case WM_APP + 3: if (tonesView && tonesUrl.empty ()) { tonesView->Close (); tonesView.Reset (); } return 0;
 		case WM_ENDSESSION: if (w && host) host->save (); return 0;
 		case WM_CLOSE:
 			if (host)
@@ -148,7 +208,7 @@ static LRESULT CALLBACK proc (HWND h, UINT m, WPARAM w, LPARAM l)
 				host->kept["window"] = {r.left, r.top, r.right, r.bottom, p.showCmd == SW_SHOWMAXIMIZED ? 1 : 0}; host->save ();
 			}
 			DestroyWindow (h); return 0;
-		case WM_DESTROY: KillTimer (h, 1); if (controller) controller->Close (); web.Reset (); controller.Reset (); PostQuitMessage (0); return 0;
+		case WM_DESTROY: KillTimer (h, 1); if (tonesView) { tonesView->Close (); tonesView.Reset (); } if (controller) controller->Close (); web.Reset (); controller.Reset (); PostQuitMessage (0); return 0;
 		default: return DefWindowProcW (h, m, w, l);
 	}
 }
@@ -171,10 +231,11 @@ int WINAPI wWinMain (HINSTANCE me, HINSTANCE, PWSTR, int)
 	WNDCLASSEXW c {}; c.cbSize = sizeof c; c.lpfnWndProc = proc; c.hInstance = me; c.lpszClassName = L"NabbitNoodle"; c.hCursor = LoadCursorW (nullptr, IDC_ARROW); c.hbrBackground = CreateSolidBrush (RGB (12, 12, 12));
 	c.hIcon = (HICON)LoadImageW (me, MAKEINTRESOURCEW (1), IMAGE_ICON, GetSystemMetrics (SM_CXICON), GetSystemMetrics (SM_CYICON), 0); c.hIconSm = (HICON)LoadImageW (me, MAKEINTRESOURCEW (1), IMAGE_ICON, GetSystemMetrics (SM_CXSMICON), GetSystemMetrics (SM_CYSMICON), 0);
 	RegisterClassExW (&c);
-	window = CreateWindowExW (0, c.lpszClassName, L"Noodle", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1280, 860, nullptr, nullptr, me, nullptr);
+	window = CreateWindowExW (0, c.lpszClassName, L"Noodle", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 1280, 860, nullptr, nullptr, me, nullptr);
+	pane = CreateWindowExW (0, L"STATIC", nullptr, WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN, 0, 0, 0, 0, window, nullptr, me, nullptr);
 	const BOOL dark = TRUE; DwmSetWindowAttribute (window, 20, &dark, sizeof dark);
 
-	Host::Window w; w.hwnd = window; w.pickFiles = pickFiles;
+	Host::Window w; w.hwnd = window; w.pickFiles = pickFiles; w.browse = browse; w.place = place; w.closeBrowse = closeBrowse; w.forget = forget;
 	w.send = [] (const std::string& s) { if (web) web->PostWebMessageAsJson (wide (s).c_str ()); };
 	w.openLink = [] (const std::string& s) { ShellExecuteW (window, L"open", wide (s).c_str (), nullptr, nullptr, SW_SHOWNORMAL); };
 	host = std::make_unique<Host> (folder, w);

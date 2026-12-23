@@ -9,7 +9,9 @@ Noodle itself is GPL-3.0; its source is at https://github.com/N0lSES/Noodle.
 - **Microsoft Edge WebView2 SDK**, BSD-style, below.
 - **Michroma** and **Space Mono**. SIL Open Font License, in `assets/fonts`.
 
-Noodle isn't connected with TONE3000 or any amp maker.
+- The **TONE3000** name and logo belong to TONE3000, and are used as their API's design rules ask.
+
+Noodle is independent: it isn't made or endorsed by TONE3000 or any amp maker.
 
 ## NeuralAmpModelerCore
 
