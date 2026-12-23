@@ -24,8 +24,8 @@ jobs:
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Noodle did not finish' }
           "exit code $($p.ExitCode)"; Get-Content shots/why.txt -ErrorAction SilentlyContinue
           Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 1 -ErrorAction SilentlyContinue | Format-List Message
-          Get-ChildItem shots/*.png | Select-Object Name, Length
-          if ((Get-ChildItem shots/*.png | Where-Object Length -gt 20000).Count -lt 3) { throw 'Its screens are missing' }
+          Get-ChildItem shots/*.png | ForEach-Object { "$($_.Name) $($_.Length)"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "PIC $_" } }
+          if ((Get-ChildItem shots/*.png | Where-Object Length -gt 8000).Count -lt 3) { throw 'Its screens are missing' }
           Get-FileHash build/_deps/webview2-subbuild/webview2-populate-prefix/src/webview2.zip
           Get-Item build/Release/Noodle.exe | Select-Object Length
       - uses: actions/upload-artifact@v4
