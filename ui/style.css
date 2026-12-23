@@ -63,7 +63,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .stage span { font-size: 13px; max-width: 100%; }
 .stage span span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .split { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; padding: 18px 24px; flex: 1; min-height: 0; }
-section { border: 1px solid var(--line); background: var(--panel); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: auto; }
+section { border: 1px solid var(--line); background: var(--panel); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: hidden auto; }
 #knobs p { color: var(--soft); }
 #knobs label { display: flex; flex-direction: column; gap: 6px; }
 #knobs label span { display: flex; justify-content: space-between; }
@@ -189,5 +189,5 @@ dialog p { color: var(--soft); margin: 10px 0 16px; }
 #say.bad { background: var(--tint); color: var(--text); border: 1px solid var(--red); }
 #say button { margin-left: 14px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; padding: 0; }
 #dropHere { position: fixed; inset: 14px; display: grid; place-items: center; border: 2px dashed var(--red); background: #0c0c0ce6; font: 400 22px Michroma, sans-serif; z-index: 9; pointer-events: none; }
-@media (max-width: 1180px) { #tBar .logo { display: none; } .seg button { padding: 0 11px; } #tFind { width: 150px; } #who b { display: none; } .opened #tList { display: none; } #tOpen { width: 100%; max-width: none; border: 0; padding: 0; } .tones #chain { height: 118px; } .splash { gap: 10px; } .splash img { width: 200px; } .stage .cap .pic { width: 30px; height: 30px; } .stage .cap { gap: 3px; } .stage .cap img.mark { height: 6px; } .top { gap: 10px; } .top h1 { display: none; } #inst, #style { max-width: 170px; } #chain { height: 120px; } footer input { width: 100px; } .meter { width: 100px; } }
+@media (max-width: 1180px) { .tabs, #kinds { gap: 6px; } #kinds .box { padding: 0 8px; } #from button { padding: 0 10px; } #from img { height: 12px; } #tBar .logo { display: none; } .seg button { padding: 0 11px; } #tFind { width: 150px; } #who b { display: none; } .opened #tList { display: none; } #tOpen { width: 100%; max-width: none; border: 0; padding: 0; } .tones #chain { height: 118px; } .splash { gap: 10px; } .splash img { width: 200px; } .stage .cap .pic { width: 30px; height: 30px; } .stage .cap { gap: 3px; } .stage .cap img.mark { height: 6px; } .top { gap: 10px; } .top h1 { display: none; } #inst, #style { max-width: 170px; } #chain { height: 120px; } footer input { width: 100px; } .meter { width: 100px; } }
 @media (max-height: 760px) { .stage .cap .pic { width: 30px; height: 30px; } .stage .cap { gap: 3px; } .stage button { padding: 10px 14px; } .stage button[aria-pressed=true] { padding: 9px 13px; } #chain { height: 112px; } .top { padding-block: 12px; } .split { padding-block: 12px; } section { gap: 11px; padding-block: 14px; } #note { font-size: 72px; } }

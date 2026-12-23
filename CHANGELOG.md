@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.1
+
+- Fixed: in a small window, the rig's Amps / Cabs / Pedals buttons ran off the side.
+
 ## 0.3.0
 
 - **Tones:** TONE3000 has a screen of its own, in Noodle's look. See what's trending in amps, pedals and cabs, search your favorites and downloads, and try a tone's captures beside the list while you play.
