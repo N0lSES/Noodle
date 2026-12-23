@@ -30,11 +30,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: cmake -B build -A x64
       - run: cmake --build build --config Release --parallel
-      - run: ctest --test-dir build -C Release --output-on-failure --verbose --repeat until-fail:10
+      - run: ctest --test-dir build -C Release --output-on-failure --verbose
       - name: Open it, and look at its screens
         shell: pwsh
         run: |
-          New-Item -ItemType Directory shots/settings -Force | Out-Null; Set-Content shots/settings/settings.json '{"t3kKey":"t3k_pub_BMJhiwbDC6CBpOtlzx8uYZiZkTYmGtcd"}' # ONCE
           $p = Start-Process build/Release/Noodle.exe -ArgumentList '--shot', "$pwd\shots" -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Noodle did not finish' }
           "exit code $($p.ExitCode)"; Get-Content shots/why.txt -ErrorAction SilentlyContinue
