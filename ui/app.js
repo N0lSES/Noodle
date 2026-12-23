@@ -229,6 +229,7 @@ $('again').onclick = () => tell('reopen');
 // ---- all of it ----
 function go(to) {
 	if (to === 'sound') { tell('look'); if (!$('soundBox').open) $('soundBox').showModal(); return; }
+	$('soundBox').close();
 	screen = to; $('rig').hidden = to !== 'rig'; $('tuner').hidden = to !== 'tuner';
 	document.querySelectorAll('nav button').forEach((b) => (b.dataset.go === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
 	tell('tuner', { on: to === 'tuner' }); hush();
