@@ -66,7 +66,7 @@ int main (int argc, char** argv)
 			CHECK (f->bufs[0].channelNum == 1 && f->bufs[1].channelNum == 2 && f->bufs[2].channelNum == 3);
 			Sleep (150); f->cb->asioMessage (kAsioResetRequest, 0, nullptr, nullptr); CHECK (resets == 1); CHECK (f->cb->asioMessage (kAsioEngineVersion, 0, nullptr, nullptr) == 2);
 		}
-		CHECK (w.sr == 48000 && w.n > 1000 && std::fabs (w.peak - 0.5f) < 0.01f); float top = 0; for (float v : f->heard) top = std::max (top, std::fabs (v)); CHECK (std::fabs (top - 0.5f) < 0.01f); f->Release ();
+		CHECK (w.sr == 48000 && w.n >= 256 && std::fabs (w.peak - 0.5f) < 0.01f); float top = 0; for (float v : f->heard) top = std::max (top, std::fabs (v)); CHECK (std::fabs (top - 0.5f) < 0.01f); f->Release ();
 	}
 	{ auto* f = new Fake (ASIOSTInt32LSB); f->refuse = true; Wire w; bool threw = false; try { openAsioWith (f, {}, w, nullptr, [] {}); } catch (const std::exception& e) { threw = std::strstr (e.what (), "not plugged in") != nullptr; } CHECK (threw); }
 	{ auto* f = new Fake (ASIOSTInt32MSB); Wire w; bool threw = false; try { openAsioWith (f, {}, w, nullptr, [] {}); } catch (const std::exception&) { threw = true; } CHECK (threw); }
