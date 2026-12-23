@@ -2,11 +2,13 @@
 
 Plug a guitar or bass in and play: a tuner, amps, cabinets and effects, with as little delay as your sound card allows. By Nabbit.
 
+![Noodle's rig screen](assets/Noodle.png)
+
 **This is the first piece.** Playing along to songs with tabs, takes and finding tabs come next.
 
 ## Start
 
-1. Open `Noodle.exe`. There's nothing to install. (Windows may warn about a program it hasn't seen: **More info → Run anyway**.)
+1. Get it in Nabbit (**Toolbox → Apps**), or from the [newest release](https://github.com/N0lSES/Noodle/releases/latest) and open `Noodle.exe`: there's nothing to install. (Windows may warn about a program it hasn't seen: **More info → Run anyway**.)
 2. In **Sound**, choose your interface. Its **ASIO** driver has the shortest delay; **Windows audio** works with anything. Pick the input your guitar is plugged into.
 3. Play. **T** opens the tuner, **M** mutes.
 
