@@ -1,0 +1,37 @@
+cmake_minimum_required (VERSION 3.24)
+project (Noodle VERSION 0.1.0 LANGUAGES CXX RC)
+set (CMAKE_CXX_STANDARD 20)
+set (CMAKE_CXX_STANDARD_REQUIRED ON)
+set (CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # nothing to install beside it
+
+include (FetchContent)
+# Amp captures (MIT)
+FetchContent_Declare (nam GIT_REPOSITORY https://github.com/sdatkinson/NeuralAmpModelerCore.git GIT_TAG 98e6836298529c130241c3a54fc990a2c841f3ec GIT_SUBMODULES Dependencies/eigen SOURCE_SUBDIR none)
+# Steinberg's ASIO headers (used under its GPLv3 option)
+FetchContent_Declare (asio GIT_REPOSITORY https://github.com/audiosdk/asio.git GIT_TAG 496a0765b8bb9c26f764f22f9a9712a937177db2 SOURCE_SUBDIR none)
+FetchContent_Declare (webview2 URL https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2792.45 DOWNLOAD_NAME webview2.zip SOURCE_SUBDIR none)
+FetchContent_MakeAvailable (nam asio webview2)
+
+# Everything but the window: shared with the tests. (An object library: captures' layers sign themselves up as
+# the program starts, which a plain library would leave out.)
+file (GLOB_RECURSE NAM_SOURCES ${nam_SOURCE_DIR}/NAM/*.cpp)
+add_library (core OBJECT ${NAM_SOURCES} src/engine/capture.cpp src/engine/engine.cpp src/win/asio_device.cpp src/win/wasapi_device.cpp src/win/host.cpp)
+target_include_directories (core PUBLIC src/engine src/win ${asio_SOURCE_DIR}/common)
+target_include_directories (core SYSTEM PUBLIC ${nam_SOURCE_DIR} ${nam_SOURCE_DIR}/NAM ${nam_SOURCE_DIR}/Dependencies/eigen ${nam_SOURCE_DIR}/Dependencies/nlohmann)
+target_compile_definitions (core PUBLIC NOODLE_VERSION="${PROJECT_VERSION}" NAM_ENABLE_A2_FAST NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0A00 _CRT_SECURE_NO_WARNINGS)
+target_compile_options (core PUBLIC /utf-8 /bigobj /EHsc PRIVATE /arch:AVX2 $<$<CONFIG:Release>:/O2>)
+target_link_libraries (core PUBLIC ole32 oleaut32 avrt advapi32 user32 shell32)
+
+set (NOODLE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+configure_file (src/win/noodle.rc.in noodle.rc @ONLY)
+add_executable (Noodle WIN32 src/win/main.cpp src/win/noodle.manifest ${CMAKE_CURRENT_BINARY_DIR}/noodle.rc)
+target_include_directories (Noodle SYSTEM PRIVATE ${webview2_SOURCE_DIR}/build/native/include)
+target_link_libraries (Noodle PRIVATE core ${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib comdlg32 dwmapi shlwapi version runtimeobject)
+
+enable_testing ()
+add_executable (engine_test tests/engine_test.cpp)
+target_link_libraries (engine_test PRIVATE core)
+add_test (NAME engine COMMAND engine_test ${nam_SOURCE_DIR}/example_models)
+add_executable (win_test tests/win_test.cpp)
+target_link_libraries (win_test PRIVATE core)
+add_test (NAME devices COMMAND win_test)

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Noodle</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+	<div class="brand"><img src="icon.png" alt=""><div><b>NOODLE</b><span>NABBIT · PLUG IN AND PLAY</span></div></div>
+	<nav><button data-go="rig">Rig</button><button data-go="tuner">Tuner</button></nav>
+	<span class="gap"></span>
+	<button id="sound" class="box" data-go="sound"><span id="soundName">Choose your sound</span><span id="delay"></span></button>
+</header>
+<p id="trouble" role="alert" hidden><span></span><button id="again" class="link">Try again</button><button class="link" data-go="sound">Sound settings</button></p>
+
+<main id="rig">
+	<div class="top">
+		<h1 id="rigName"></h1>
+		<label class="quiet">Rigs <select id="rigs"></select></label>
+		<span class="gap"></span>
+		<label class="quiet">For <select id="inst" aria-label="Instrument"></select></label>
+		<select id="style" aria-label="Playing style"></select>
+		<button id="save" class="box strong">Save</button>
+		<button id="drop" class="link" hidden>Delete</button>
+	</div>
+	<div id="chain"></div>
+	<div class="split">
+		<section id="knobs"></section>
+		<section id="tones">
+			<div class="row"><h2>Amps and cabs</h2><div id="kinds" class="row"></div></div>
+			<div id="list"></div>
+			<div class="row"><button class="link" id="more">Find captures on TONE3000</button><button class="box strong" id="open">Open a .nam or .wav file</button></div>
+		</section>
+	</div>
+</main>
+
+<main id="tuner" hidden>
+	<div class="tune">
+		<div class="row"><select id="tInst" aria-label="Instrument"></select><label class="row">Tuning <select id="tuning"></select></label></div>
+		<svg viewBox="0 0 560 200" id="dial" aria-hidden="true"></svg>
+		<b id="note" class="none">–</b>
+		<span id="advice" role="status">Play a string</span>
+		<span id="hz"></span>
+		<div id="strings"></div>
+		<div class="row"><label class="tick"><input type="checkbox" id="quiet"> Mute while tuning</label><label class="tick"><input type="checkbox" id="lefty"> Left-handed</label></div>
+	</div>
+</main>
+
+<footer>
+	<label>Input <span class="meter"><i id="mIn"></i></span></label>
+	<label>Trim <input type="range" id="trim" min="-24" max="24" step="1"><b id="trimV"></b></label>
+	<span id="hint" role="status"></span>
+	<span class="gap"></span>
+	<label>Volume <input type="range" id="vol" min="0" max="10" step="0.5"><b id="volV"></b></label>
+	<button id="mute" class="box" aria-pressed="false">Mute</button>
+</footer>
+
+<dialog id="soundBox" aria-labelledby="soundTitle">
+	<div class="row"><h2 id="soundTitle">Sound</h2><button class="box x" id="soundClose" aria-label="Close">×</button></div>
+	<p id="soundSay"></p>
+	<div id="soundForm"></div>
+	<p id="soundInfo"></p>
+</dialog>
+<dialog id="nameBox" aria-labelledby="nameTitle"><form method="dialog"><h2 id="nameTitle">Save this rig</h2><label class="col">Name <input id="nameIn" maxlength="40" autocomplete="off" spellcheck="false"></label><div class="row end"><button class="box" type="button" id="nameNo">Cancel</button><button class="box strong" value="yes">Save</button></div></form></dialog>
+<div id="say" role="status" hidden></div>
+<div id="dropHere" hidden>Drop a .nam or .wav file</div>
+<script src="app.js"></script>
+</body>
+</html>
