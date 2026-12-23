@@ -37,7 +37,8 @@ int StreamResampler::pull (float* y, int most)
 	{
 		const int i = (int)at;
 		if (i + H >= have) break;
-		const float p = (float)(at - i) * PH; const int q = (int)p; const float t = p - (float)q;
+		const float p = (float)(at - i) * PH; const int q = std::min ((int)p, PH - 1); // (just under 1 can round up to it)
+		const float t = p - (float)q;
 		const float *A = &table[(size_t)(q * 2 * H)], *B = A + 2 * H, *s = &hist[(size_t)(i - H + 1)];
 		float v = 0;
 		for (int k = 0; k < 2 * H; k++) v += s[k] * (A[k] + (B[k] - A[k]) * t);

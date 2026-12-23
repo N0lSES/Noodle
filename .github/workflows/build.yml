@@ -9,14 +9,28 @@ on:
 permissions:
   contents: write
 jobs:
+  memory: # the sound engine, with every read and write of memory checked
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run
+        run: |
+          sudo apt-get install -y libeigen3-dev >/dev/null
+          git init -q nam && cd nam && git fetch -q --depth 1 https://github.com/sdatkinson/NeuralAmpModelerCore.git $(grep -oP 'NeuralAmpModelerCore.git GIT_TAG \K\w+' ../CMakeLists.txt) && git checkout -q FETCH_HEAD && cd ..
+          mkdir o && cd o
+          find ../nam/NAM ../src/engine ../tests/engine_test.cpp -name '*.cpp' | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O1 -g -mavx2 -mfma -fsanitize=address,undefined -fno-omit-frame-pointer -DNAM_ENABLE_A2_FAST -I../src/engine -isystem ../nam -isystem ../nam/NAM -isystem /usr/include/eigen3 -isystem ../nam/Dependencies/nlohmann -c {} -o $(echo {} | tr / _).o'
+          g++ -fsanitize=address,undefined *.o -o engine_test
+          UBSAN_OPTIONS=halt_on_error=1 ./engine_test ../nam/example_models
   build:
+    needs: memory
     runs-on: windows-2022
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: cmake -B build -A x64
       - run: cmake --build build --config Release --parallel
-      - run: ctest --test-dir build -C Release --output-on-failure --verbose
+      - run: ctest --test-dir build -C Release --output-on-failure --verbose --repeat until-fail:10
       - name: Open it, and look at its screens
         shell: pwsh
         run: |
