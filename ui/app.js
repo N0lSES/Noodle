@@ -120,7 +120,7 @@ function drawChain() {
 const flip = (id) => { param(id + '.on', P[id + '.on'] ? 0 : 1); drawChain(); drawKnobs(); drawTop(); };
 function drawKnobs() {
 	const [id, name, about, knobs] = STAGES.find((s) => s[0] === sel), on = !!P[id + '.on'], f = S[id] && fileOf(S[id]);
-	const sw = el('button', { className: 'switch', textContent: on ? 'ON' : 'OFF', onclick: () => flip(id) }); sw.setAttribute('aria-pressed', on); sw.setAttribute('aria-label', name);
+	const sw = el('button', { className: 'switch', textContent: on ? 'On' : 'Off', onclick: () => flip(id) }); sw.setAttribute('aria-pressed', on); sw.setAttribute('aria-label', name);
 	const text = f ? [f.name + (f.t3k ? ': ' + f.t3k.model.name : ''), f.what, f.by && (f.t3k ? 'by ' : 'captured by ') + f.by].filter(Boolean).join(', ') + (id === 'cab' ? '.' : '. At 5, every knob leaves it as it was captured.') : id === 'amp' ? VOICES[P['amp.voice']][1] + ', made by Noodle.' : about;
 	$('knobs').replaceChildren(el('div', { className: 'row' }, el('h2', { textContent: name }), sw), el('p', { textContent: text }), ...knobs.map(([k, label, min = 0, max = 10, step = 0.5, unit = '']) => {
 		const key = id + '.' + k, v = el('b', { textContent: P[key] + unit });
@@ -282,7 +282,7 @@ const strings = () => tuningNow()[1].split(' ');
 const spoke = (c, r0, r1) => { const a = (-90 + c * 1.35) * Math.PI / 180; return `M${280 + Math.cos(a) * r0} ${245 + Math.sin(a) * r0}L${280 + Math.cos(a) * r1} ${245 + Math.sin(a) * r1}`; };
 const svg = (d, c, w) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('stroke', c); p.setAttribute('stroke-width', w); return p; };
 const needle = svg(spoke(0, 70, 182), '#3a3a38', 6);
-for (let c = -50; c <= 50; c += 5) $('dial').append(svg(spoke(c, c === 0 ? 190 : c % 25 === 0 ? 205 : 215, 235), c === 0 ? '#4cc38a' : '#8a8a86', c === 0 ? 5 : 2));
+for (let c = -50; c <= 50; c += 5) $('dial').append(svg(spoke(c, c === 0 ? 190 : c % 25 === 0 ? 205 : 215, 235), c === 0 ? '#ebebe6' : '#bfbfba', c === 0 ? 5 : 2));
 $('dial').append(needle);
 function drawTuner() {
 	$('tuning').replaceChildren(...TUNE[ui.inst].map(([n]) => new Option(n, n))); $('tuning').value = tuningNow()[0];
@@ -305,7 +305,7 @@ function hear(hz) {
 	const i = lock >= 0 ? lock : list.reduce((b, s, k) => (Math.abs(s - m) < Math.abs(list[b] - m) ? k : b), 0);
 	const off = m - list[i], far = Math.abs(off) > 1.5 && lock < 0, target = far ? Math.round(m) : list[i], cents = Math.round((m - target) * 100), ok = Math.abs(cents) <= 3;
 	shown += (Math.max(-50, Math.min(50, cents)) - shown) * 0.5;
-	const color = ok ? '#4cc38a' : '#ff6a5f';
+	const color = '#ebebe6';
 	$('note').className = ok ? 'in' : ''; $('note').textContent = far ? NOTES[((target % 12) + 12) % 12] : strings()[i].replace(/\d/, '');
 	$('advice').textContent = ok ? 'In tune' : cents < 0 ? `Tune up, ${-cents} cents flat` : `Tune down, ${cents} cents sharp`;
 	$('hz').textContent = (440 * 2 ** ((m - 69) / 12)).toFixed(1) + ' Hz';

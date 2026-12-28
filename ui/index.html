@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <title>Noodle</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="look.css">
 </head>
 <body>
 <header>
-	<div class="brand"><img src="icon.png" alt=""><div><b>NOODLE</b><span>NABBIT · PLUG IN AND PLAY</span></div></div>
+	<div class="brand"><img src="icon.png" alt=""><div><b>Noodle</b><span>Nabbit · plug in and play</span></div></div>
 	<nav><button data-go="rig">Rig</button><button data-go="tones" id="goTones" hidden>Tones</button><button data-go="tuner">Tuner</button></nav>
 	<span class="gap"></span>
 	<button id="sound" class="box" data-go="sound"><span id="soundName">Choose your sound</span><span id="delay"></span></button>
@@ -28,11 +29,11 @@
 	<div class="split">
 		<section id="knobs"></section>
 		<section id="tones">
-			<div class="row tabs"><div id="from" role="group" aria-label="Where from"><button data-from="pc">On this PC</button><button data-from="t3k" aria-label="TONE3000"><img src="tone3000.svg" alt=""></button></div><div id="kinds" class="row"></div></div>
+			<div class="row tabs"><div id="from" role="group" aria-label="Where from"><button data-from="pc">On this PC</button><button data-from="t3k" aria-label="TONE3000">TONE3000</button></div><div id="kinds" class="row"></div></div>
 			<div id="list"></div>
 			<div id="t3k" hidden>
 				<div class="bar" id="tBar">
-					<img class="logo" src="tone3000.svg" alt="TONE3000">
+					<b class="logo">TONE3000</b>
 					<div id="tTabs" class="seg" role="group" aria-label="Show"></div>
 					<select id="tKind" aria-label="Kind of gear"></select>
 					<input id="tFind" type="search" autocomplete="off" spellcheck="false">
@@ -78,5 +79,6 @@
 <div id="say" role="status" hidden></div>
 <div id="dropHere" hidden>Drop a .nam or .wav file</div>
 <script src="app.js"></script>
+<script src="look.js"></script>
 </body>
 </html>

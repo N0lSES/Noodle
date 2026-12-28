@@ -103,7 +103,7 @@ static HRESULT tonesReady (HRESULT hr, ICoreWebView2Controller* c)
 	if (FAILED (hr) || !c) { host->browsed (std::string (Tone3000::kBack) + "?canceled=true"); return S_OK; }
 	if (tonesUrl.empty ()) { c->Close (); return S_OK; } // (closed again already)
 	tonesView = c;
-	ComPtr<ICoreWebView2Controller2> look; if (SUCCEEDED (tonesView.As (&look))) look->put_DefaultBackgroundColor ({255, 12, 12, 12});
+	ComPtr<ICoreWebView2Controller2> look; if (SUCCEEDED (tonesView.As (&look))) look->put_DefaultBackgroundColor ({255, 28, 28, 27});
 	ComPtr<ICoreWebView2> page; c->get_CoreWebView2 (&page); ComPtr<ICoreWebView2Settings> s; page->get_Settings (&s);
 	s->put_IsWebMessageEnabled (FALSE); s->put_AreHostObjectsAllowed (FALSE); s->put_IsStatusBarEnabled (FALSE); s->put_AreDevToolsEnabled (FALSE);
 	page->add_NavigationStarting (Callback<ICoreWebView2NavigationStartingEventHandler> ([] (ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* a) -> HRESULT {
@@ -167,7 +167,7 @@ static HRESULT ready (HRESULT hr, ICoreWebView2Controller* c)
 {
 	if (FAILED (hr) || !c) { fail (L"The window couldn't be drawn.", hr); return S_OK; }
 	controller = c; controller->get_CoreWebView2 (&web);
-	ComPtr<ICoreWebView2Controller2> two; if (SUCCEEDED (controller.As (&two))) two->put_DefaultBackgroundColor ({255, 12, 12, 12});
+	ComPtr<ICoreWebView2Controller2> two; if (SUCCEEDED (controller.As (&two))) two->put_DefaultBackgroundColor ({255, 28, 28, 27});
 	ComPtr<ICoreWebView2Settings> s; web->get_Settings (&s);
 	s->put_AreDefaultContextMenusEnabled (FALSE); s->put_IsStatusBarEnabled (FALSE); s->put_IsZoomControlEnabled (FALSE); s->put_AreHostObjectsAllowed (FALSE);
 #ifdef NDEBUG
@@ -228,7 +228,7 @@ int WINAPI wWinMain (HINSTANCE me, HINSTANCE, PWSTR, int)
 	}
 	if (FAILED (OleInitialize (nullptr))) return 1;
 
-	WNDCLASSEXW c {}; c.cbSize = sizeof c; c.lpfnWndProc = proc; c.hInstance = me; c.lpszClassName = L"NabbitNoodle"; c.hCursor = LoadCursorW (nullptr, IDC_ARROW); c.hbrBackground = CreateSolidBrush (RGB (12, 12, 12));
+	WNDCLASSEXW c {}; c.cbSize = sizeof c; c.lpfnWndProc = proc; c.hInstance = me; c.lpszClassName = L"NabbitNoodle"; c.hCursor = LoadCursorW (nullptr, IDC_ARROW); c.hbrBackground = CreateSolidBrush (RGB (28, 28, 27));
 	c.hIcon = (HICON)LoadImageW (me, MAKEINTRESOURCEW (1), IMAGE_ICON, GetSystemMetrics (SM_CXICON), GetSystemMetrics (SM_CYICON), 0); c.hIconSm = (HICON)LoadImageW (me, MAKEINTRESOURCEW (1), IMAGE_ICON, GetSystemMetrics (SM_CXSMICON), GetSystemMetrics (SM_CYSMICON), 0);
 	RegisterClassExW (&c);
 	window = CreateWindowExW (0, c.lpszClassName, L"Noodle", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 1280, 860, nullptr, nullptr, me, nullptr);
