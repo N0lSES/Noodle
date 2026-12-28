@@ -1,6 +1,6 @@
 # Changes
 
-## Next
+## 0.4.1
 
 - Fixed: the pixel font showed up as another one.
 
