@@ -63,7 +63,7 @@ static HRESULT serve (ICoreWebView2WebResourceRequestedEventArgs* a)
 		const auto end = name.substr (name.rfind (L'.') + 1);
 		const wchar_t* type = end == L"html" ? L"text/html; charset=utf-8" : end == L"css" ? L"text/css; charset=utf-8" : end == L"js" ? L"text/javascript; charset=utf-8" : end == L"png" ? L"image/png" : end == L"svg" ? L"image/svg+xml" : L"font/ttf";
 		ComPtr<IStream> s; s.Attach (SHCreateMemStream ((const BYTE*)LockResource (LoadResource (nullptr, r)), SizeofResource (nullptr, r)));
-		const std::wstring head = std::wstring (L"Content-Type: ") + type + L"\r\nContent-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:";
+		const std::wstring head = std::wstring (L"Content-Type: ") + type + L"\r\nContent-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:";
 		environment->CreateWebResourceResponse (s.Get (), 200, L"OK", head.c_str (), &reply);
 	}
 	return a->put_Response (reply.Get ());

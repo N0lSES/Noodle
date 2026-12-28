@@ -1,5 +1,9 @@
 # Changes
 
+## Next
+
+- Fixed: the pixel font showed up as another one.
+
 ## 0.4.0
 
 A new look, the same one as Nabbit's.
