@@ -1,5 +1,13 @@
 # Changes
 
+## 0.4.0
+
+A new look, the same one as Nabbit's.
+
+- Dark and black and white, with a pixel font that's easy to read, moving titles and a grainy background. Color comes from your tones' pictures.
+- New buttons, sliders, checkboxes and lists.
+- Everything is where it was.
+
 ## 0.3.1
 
 - Fixed: in a small window, the rig's Amps / Cabs / Pedals buttons ran off the side.
